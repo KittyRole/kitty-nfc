@@ -1,0 +1,179 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Part of Kitty NFC-UID. See LICENSE.
+ */
+package io.github.kittyrole.nfcuid.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import io.github.kittyrole.nfcuid.R
+import io.github.kittyrole.nfcuid.data.NfcCard
+import io.github.kittyrole.nfcuid.nfc.NfcUidEmulator
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CardEditorScreen(
+    existing: NfcCard?,
+    onSave: (NfcCard) -> Unit,
+    onBack: () -> Unit,
+) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var uid by remember { mutableStateOf(existing?.uidHex ?: randomUid()) }
+    var note by remember { mutableStateOf(existing?.note ?: "") }
+    var colorIndex by remember { mutableIntStateOf(existing?.colorIndex ?: 0) }
+
+    val uidValid = NfcUidEmulator.parseUid(uid) != null
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        stringResource(
+                            if (existing == null) R.string.editor_title_new else R.string.editor_title_edit,
+                        ),
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_cancel))
+                    }
+                },
+                actions = {
+                    IconButton(
+                        enabled = uidValid,
+                        onClick = {
+                            onSave(
+                                (existing ?: NfcCard(name = name, uidHex = uid)).copy(
+                                    name = name.trim(),
+                                    uidHex = uid.trim(),
+                                    note = note.trim(),
+                                    colorIndex = colorIndex,
+                                ),
+                            )
+                        },
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_save))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).padding(16.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.editor_name_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = uid,
+                onValueChange = { uid = it.uppercase() },
+                label = { Text(stringResource(R.string.editor_uid_label)) },
+                isError = uid.isNotBlank() && !uidValid,
+                supportingText = {
+                    Text(
+                        stringResource(
+                            if (uid.isNotBlank() && !uidValid) R.string.editor_uid_error
+                            else R.string.editor_uid_helper,
+                        ),
+                    )
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedButton(onClick = { uid = randomUid() }) {
+                Icon(Icons.Filled.Casino, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.editor_random_uid))
+            }
+
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text(stringResource(R.string.editor_note_label)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text(
+                stringResource(R.string.editor_color_label),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CardAccents.forEachIndexed { index, color ->
+                    ColorSwatch(
+                        color = color,
+                        selected = index == colorIndex,
+                        onClick = { colorIndex = index },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        color = color,
+        shape = CircleShape,
+        modifier = Modifier
+            .size(40.dp)
+            .border(
+                width = if (selected) 3.dp else 0.dp,
+                color = MaterialTheme.colorScheme.onSurface,
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick),
+    ) {
+        if (selected) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+            }
+        }
+    }
+}
