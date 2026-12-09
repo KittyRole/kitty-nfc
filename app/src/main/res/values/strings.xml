@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">Kitty NFC-UID</string>
+
+    <!-- Top bar / menu -->
+    <string name="card_list_title">Kitty NFC-UID</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_about">About</string>
+    <string name="menu_permission">Permission status</string>
+
+    <!-- Empty state -->
+    <string name="empty_title">No cards yet</string>
+    <string name="empty_subtitle">Add a card to emulate its UID on this phone.</string>
+    <string name="empty_cta">Add your first card</string>
+
+    <!-- FAB -->
+    <string name="fab_add_card">Add card</string>
+
+    <!-- Permission banner / sheet -->
+    <string name="permission_banner_title">Permission required</string>
+    <string name="permission_banner_subtitle">WRITE_SECURE_SETTINGS is needed to emulate a UID. Tap to grant.</string>
+    <string name="permission_granted_banner">Permission granted · ready to emulate</string>
+    <string name="permission_sheet_title">Grant WRITE_SECURE_SETTINGS</string>
+    <string name="permission_sheet_subtitle">A normal app cannot get this permission at install. Use one of the methods below once.</string>
+    <string name="grant_via_shizuku">Grant via Shizuku</string>
+    <string name="grant_via_shizuku_desc">One tap, if Shizuku is installed and running.</string>
+    <string name="grant_via_adb">Grant via ADB</string>
+    <string name="grant_via_adb_desc">Run this from a computer with the phone connected.</string>
+    <string name="adb_steps">1. Enable USB debugging.\n2. Connect the phone to a computer.\n3. Run the command below.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="close">Close</string>
+
+    <!-- Device support -->
+    <string name="support_label">Device support</string>
+    <string name="support_supported">Supported</string>
+    <string name="support_experimental">Experimental</string>
+    <string name="support_unsupported">Unsupported</string>
+    <string name="support_unsupported_hint">No known UID-emulation path for this device. Attempts may fail.</string>
+
+    <!-- Card item -->
+    <string name="card_emulating">Emulating</string>
+    <string name="card_tap_to_emulate">Tap to emulate</string>
+    <string name="card_options">Card options</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="card_deleted">Card deleted</string>
+    <string name="action_undo">Undo</string>
+
+    <!-- Editor -->
+    <string name="editor_title_new">New card</string>
+    <string name="editor_title_edit">Edit card</string>
+    <string name="editor_name_label">Name</string>
+    <string name="editor_uid_label">UID (hex)</string>
+    <string name="editor_uid_helper">4, 7, or 10 bytes. Example: 04:A2:3F:1C</string>
+    <string name="editor_uid_error">Enter 4, 7, or 10 hex bytes.</string>
+    <string name="editor_note_label">Note (optional)</string>
+    <string name="editor_random_uid">Random UID</string>
+    <string name="editor_color_label">Accent color</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">Emulate a custom NFC-A UID (NFCID1) on this phone, without root, using privileged platform APIs granted via ADB or Shizuku.</string>
+    <string name="about_section_links">Links</string>
+    <string name="about_website">Website</string>
+    <string name="about_source">Source code</string>
+    <string name="about_section_license">License</string>
+    <string name="about_license_body">Released under the MIT License.</string>
+    <string name="about_section_credits">Credits</string>
+    <string name="about_credits_body">Emulation mechanism adapted from the open-source PixelCardEmulator project.</string>
+    <string name="about_section_disclaimer">Disclaimer</string>
+    <string name="about_disclaimer_body">For legitimate testing and development only. This emulates the UID your own phone presents to a reader; it does not write UIDs onto physical cards. You are responsible for lawful use.</string>
+
+    <!-- Snackbar messages -->
+    <string name="msg_emulation_started">Emulation started</string>
+    <string name="msg_emulation_stopped">Emulation stopped</string>
+    <string name="msg_nfc_disabled">Turn on NFC first</string>
+    <string name="msg_no_permission">Grant WRITE_SECURE_SETTINGS first</string>
+    <string name="msg_emulation_failed">Emulation failed (%1$s)</string>
+    <string name="msg_grant_success">Permission granted</string>
+    <string name="msg_shizuku_not_running">Shizuku is not running</string>
+    <string name="msg_shizuku_no_permission">Approve the Shizuku request, then try again</string>
+    <string name="msg_grant_failed">Grant failed: %1$s</string>
+    <string name="msg_card_saved">Card saved</string>
+</resources>

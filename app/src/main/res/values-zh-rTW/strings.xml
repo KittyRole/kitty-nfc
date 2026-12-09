@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">Kitty NFC-UID</string>
+
+    <!-- 頂列 / 選單 -->
+    <string name="card_list_title">Kitty NFC-UID</string>
+    <string name="menu_more">更多選項</string>
+    <string name="menu_about">關於</string>
+    <string name="menu_permission">權限狀態</string>
+
+    <!-- 空狀態 -->
+    <string name="empty_title">還沒有卡片</string>
+    <string name="empty_subtitle">新增一張卡片,即可在這支手機上模擬它的 UID。</string>
+    <string name="empty_cta">新增第一張卡片</string>
+
+    <!-- FAB -->
+    <string name="fab_add_card">新增卡片</string>
+
+    <!-- 權限提示列 / bottom sheet -->
+    <string name="permission_banner_title">需要權限</string>
+    <string name="permission_banner_subtitle">模擬 UID 需要 WRITE_SECURE_SETTINGS,點一下前往授權。</string>
+    <string name="permission_granted_banner">已授權 · 可開始模擬</string>
+    <string name="permission_sheet_title">授予 WRITE_SECURE_SETTINGS</string>
+    <string name="permission_sheet_subtitle">一般 app 安裝時無法取得此權限。請用以下其中一種方式授權一次。</string>
+    <string name="grant_via_shizuku">用 Shizuku 授權</string>
+    <string name="grant_via_shizuku_desc">若已安裝並啟用 Shizuku,一鍵完成。</string>
+    <string name="grant_via_adb">用 ADB 授權</string>
+    <string name="grant_via_adb_desc">在已連接手機的電腦上執行此指令。</string>
+    <string name="adb_steps">1. 開啟 USB 偵錯。\n2. 將手機連接到電腦。\n3. 執行下方指令。</string>
+    <string name="copy">複製</string>
+    <string name="copied">已複製到剪貼簿</string>
+    <string name="close">關閉</string>
+
+    <!-- 裝置支援 -->
+    <string name="support_label">裝置支援度</string>
+    <string name="support_supported">支援</string>
+    <string name="support_experimental">實驗性</string>
+    <string name="support_unsupported">不支援</string>
+    <string name="support_unsupported_hint">此裝置沒有已知的 UID 模擬路徑,嘗試可能失敗。</string>
+
+    <!-- 卡片項目 -->
+    <string name="card_emulating">模擬中</string>
+    <string name="card_tap_to_emulate">點一下開始模擬</string>
+    <string name="card_options">卡片選項</string>
+    <string name="action_edit">編輯</string>
+    <string name="action_delete">刪除</string>
+    <string name="card_deleted">已刪除卡片</string>
+    <string name="action_undo">復原</string>
+
+    <!-- 編輯器 -->
+    <string name="editor_title_new">新增卡片</string>
+    <string name="editor_title_edit">編輯卡片</string>
+    <string name="editor_name_label">名稱</string>
+    <string name="editor_uid_label">UID(十六進位)</string>
+    <string name="editor_uid_helper">4、7 或 10 個位元組。例如:04:A2:3F:1C</string>
+    <string name="editor_uid_error">請輸入 4、7 或 10 個十六進位位元組。</string>
+    <string name="editor_note_label">備註(選填)</string>
+    <string name="editor_random_uid">隨機 UID</string>
+    <string name="editor_color_label">主題色</string>
+    <string name="action_save">儲存</string>
+    <string name="action_cancel">取消</string>
+
+    <!-- 關於 -->
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_description">免 root,透過 ADB 或 Shizuku 授予的特權平台 API,在這支手機上模擬自訂的 NFC-A UID (NFCID1)。</string>
+    <string name="about_section_links">連結</string>
+    <string name="about_website">網站</string>
+    <string name="about_source">原始碼</string>
+    <string name="about_section_license">授權</string>
+    <string name="about_license_body">以 MIT 授權釋出。</string>
+    <string name="about_section_credits">致謝</string>
+    <string name="about_credits_body">模擬機制改寫自開源專案 PixelCardEmulator。</string>
+    <string name="about_section_disclaimer">免責聲明</string>
+    <string name="about_disclaimer_body">僅供合法測試與開發用途。本程式模擬你自己手機對讀卡機呈現的 UID,不會把 UID 寫到實體卡片上。請自行確保合法使用。</string>
+
+    <!-- Snackbar 訊息 -->
+    <string name="msg_emulation_started">已開始模擬</string>
+    <string name="msg_emulation_stopped">已停止模擬</string>
+    <string name="msg_nfc_disabled">請先開啟 NFC</string>
+    <string name="msg_no_permission">請先授予 WRITE_SECURE_SETTINGS</string>
+    <string name="msg_emulation_failed">模擬失敗(%1$s)</string>
+    <string name="msg_grant_success">已授權</string>
+    <string name="msg_shizuku_not_running">Shizuku 未執行</string>
+    <string name="msg_shizuku_no_permission">請同意 Shizuku 的請求後再試一次</string>
+    <string name="msg_grant_failed">授權失敗:%1$s</string>
+    <string name="msg_card_saved">已儲存卡片</string>
+</resources>
