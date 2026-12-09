@@ -69,6 +69,7 @@ fun CardListScreen(
     onEditCard: (NfcCard) -> Unit,
     onDeleteCard: (NfcCard) -> Unit,
     onOpenPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -84,6 +85,10 @@ fun CardListScreen(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_permission)) },
                             onClick = { menuOpen = false; onOpenPermission() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_settings)) },
+                            onClick = { menuOpen = false; onOpenSettings() },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.menu_about)) },

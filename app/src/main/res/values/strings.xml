@@ -83,4 +83,22 @@
     <string name="msg_shizuku_no_permission">Approve the Shizuku request, then try again</string>
     <string name="msg_grant_failed">Grant failed: %1$s</string>
     <string name="msg_card_saved">Card saved</string>
+
+    <!-- Settings & language -->
+    <string name="menu_settings">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese_tw">Traditional Chinese</string>
+
+    <!-- Permission status screen -->
+    <string name="permission_status_granted">Permission granted</string>
+    <string name="permission_status_missing">Permission not granted</string>
+
+    <!-- NFC reading in editor -->
+    <string name="editor_read_nfc">Read NFC</string>
+    <string name="nfc_scan_title">Scan a tag</string>
+    <string name="nfc_scan_body">Hold an NFC card to the back of the phone to read its UID.</string>
+    <string name="nfc_off_title">NFC is off</string>
+    <string name="nfc_off_body">Turn on NFC to read a tag.</string>
 </resources>
