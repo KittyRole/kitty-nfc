@@ -11,16 +11,17 @@ import io.github.kittyrole.nfcuid.data.CardStore
 import io.github.kittyrole.nfcuid.data.NfcCard
 import io.github.kittyrole.nfcuid.nfc.DeviceCatalog
 import io.github.kittyrole.nfcuid.nfc.EmulateResult
-import io.github.kittyrole.nfcuid.nfc.NfcUidEmulator
+import io.github.kittyrole.nfcuid.nfc.EmulationController
 import io.github.kittyrole.nfcuid.nfc.SupportLevel
 import io.github.kittyrole.nfcuid.permission.GrantResult
 import io.github.kittyrole.nfcuid.permission.SecureSettingsPermission
+import androidx.glance.appwidget.updateAll
+import io.github.kittyrole.nfcuid.widget.KittyWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -38,7 +39,6 @@ data class AppUiState(
 
 /** One-shot events the UI consumes (snackbars, undo). */
 sealed interface AppEvent {
-    /** [messageKey] maps to a string resource chosen in the Composable layer. */
     data class Message(val messageKey: MsgKey, val detail: String? = null) : AppEvent
     data class CardDeleted(val card: NfcCard) : AppEvent
 }
@@ -53,17 +53,20 @@ enum class MsgKey {
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = CardStore(app)
-    private val emulator = NfcUidEmulator(app.applicationContext)
 
     private val permissionState = MutableStateFlow(SecureSettingsPermission.isGranted(app))
-    private val activeCardId = MutableStateFlow<String?>(null)
     private val busy = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<AppEvent>(extraBufferCapacity = 8)
     val events = _events
 
     val uiState: StateFlow<AppUiState> =
-        combine(store.cards, permissionState, activeCardId, busy) { cards, perm, active, isBusy ->
+        combine(
+            store.cards,
+            permissionState,
+            EmulationController.activeCardId(app),
+            busy,
+        ) { cards, perm, active, isBusy ->
             AppUiState(
                 cards = cards,
                 hasPermission = perm,
@@ -85,26 +88,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy.value = true
             try {
-                if (activeCardId.value == card.id) {
-                    withContext(Dispatchers.IO) { emulator.stop() }
-                    activeCardId.value = null
-                    emit(MsgKey.EMULATION_STOPPED)
-                } else {
-                    // Stop any current emulation first.
-                    if (activeCardId.value != null) withContext(Dispatchers.IO) { emulator.stop() }
-                    val result = withContext(Dispatchers.IO) { emulator.start(card.uidHex) }
-                    when (result) {
-                        is EmulateResult.Success -> {
-                            activeCardId.value = card.id
-                            emit(MsgKey.EMULATION_STARTED)
-                        }
-                        is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
-                        is EmulateResult.Failure -> emit(
-                            if (result.reason == "no_permission") MsgKey.NO_PERMISSION
-                            else MsgKey.EMULATION_FAILED, result.reason,
-                        )
-                    }
+                val wasActive = uiState.value.activeCardId == card.id
+                val result = withContext(Dispatchers.IO) {
+                    EmulationController.toggle(getApplication(), card)
                 }
+                when (result) {
+                    is EmulateResult.Success -> emit(if (wasActive) MsgKey.EMULATION_STOPPED else MsgKey.EMULATION_STARTED)
+                    is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
+                    is EmulateResult.Failure -> emit(
+                        if (result.reason == "no_permission") MsgKey.NO_PERMISSION
+                        else MsgKey.EMULATION_FAILED, result.reason,
+                    )
+                }
+                refreshWidget()
             } finally {
                 busy.value = false
             }
@@ -139,22 +135,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             store.upsert(card)
             emit(MsgKey.CARD_SAVED)
+            refreshWidget()
         }
     }
 
     fun deleteCard(card: NfcCard) {
         viewModelScope.launch {
-            if (activeCardId.value == card.id) {
-                withContext(Dispatchers.IO) { emulator.stop() }
-                activeCardId.value = null
+            if (uiState.value.activeCardId == card.id) {
+                withContext(Dispatchers.IO) { EmulationController.stop(getApplication()) }
             }
             store.delete(card.id)
             _events.emit(AppEvent.CardDeleted(card))
+            refreshWidget()
         }
     }
 
     fun restoreCard(card: NfcCard) {
-        viewModelScope.launch { store.restore(card) }
+        viewModelScope.launch {
+            store.restore(card)
+            refreshWidget()
+        }
+    }
+
+    private suspend fun refreshWidget() {
+        runCatching { KittyWidget().updateAll(getApplication()) }
     }
 
     private suspend fun emit(key: MsgKey, detail: String? = null) =

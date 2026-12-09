@@ -78,6 +78,10 @@ dependencies {
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.kotlinx.serialization.json)
 
+  // Home-screen widget (Jetpack Glance)
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.glance.material3)
+
   // Shizuku (optional privileged WRITE_SECURE_SETTINGS grant path)
   implementation(libs.shizuku.api)
   implementation(libs.shizuku.provider)
