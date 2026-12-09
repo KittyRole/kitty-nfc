@@ -83,4 +83,22 @@
     <string name="msg_shizuku_no_permission">請同意 Shizuku 的請求後再試一次</string>
     <string name="msg_grant_failed">授權失敗:%1$s</string>
     <string name="msg_card_saved">已儲存卡片</string>
+
+    <!-- 設定與語言 -->
+    <string name="menu_settings">設定</string>
+    <string name="settings_language">語言</string>
+    <string name="language_system">跟隨系統</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese_tw">繁體中文</string>
+
+    <!-- 權限狀態畫面 -->
+    <string name="permission_status_granted">已授權</string>
+    <string name="permission_status_missing">尚未授權</string>
+
+    <!-- 編輯器中讀取 NFC -->
+    <string name="editor_read_nfc">讀取 NFC</string>
+    <string name="nfc_scan_title">掃描卡片</string>
+    <string name="nfc_scan_body">將 NFC 卡片靠近手機背面即可讀取其 UID。</string>
+    <string name="nfc_off_title">NFC 已關閉</string>
+    <string name="nfc_off_body">請開啟 NFC 以讀取卡片。</string>
 </resources>

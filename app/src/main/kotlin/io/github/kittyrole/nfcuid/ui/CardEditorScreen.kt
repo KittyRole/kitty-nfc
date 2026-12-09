@@ -4,23 +4,26 @@
  */
 package io.github.kittyrole.nfcuid.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Nfc
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,8 +33,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,12 +50,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.kittyrole.nfcuid.R
 import io.github.kittyrole.nfcuid.data.NfcCard
+import io.github.kittyrole.nfcuid.nfc.NfcReaderController
 import io.github.kittyrole.nfcuid.nfc.NfcUidEmulator
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CardEditorScreen(
     existing: NfcCard?,
+    nfcReader: NfcReaderController?,
     onSave: (NfcCard) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -59,7 +66,15 @@ fun CardEditorScreen(
     var note by remember { mutableStateOf(existing?.note ?: "") }
     var colorIndex by remember { mutableIntStateOf(existing?.colorIndex ?: 0) }
 
+    var scanning by remember { mutableStateOf(false) }
+    var nfcOffDialog by remember { mutableStateOf(false) }
+
     val uidValid = NfcUidEmulator.parseUid(uid) != null
+
+    // Always release reader mode when the editor leaves the composition.
+    DisposableEffect(Unit) {
+        onDispose { nfcReader?.stop() }
+    }
 
     Scaffold(
         topBar = {
@@ -126,10 +141,30 @@ fun CardEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            OutlinedButton(onClick = { uid = randomUid() }) {
-                Icon(Icons.Filled.Casino, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.editor_random_uid))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (nfcReader?.isAvailable == true) {
+                    OutlinedButton(
+                        onClick = {
+                            if (nfcReader.isEnabled) {
+                                scanning = nfcReader.scan { scanned ->
+                                    uid = scanned
+                                    scanning = false
+                                }
+                            } else {
+                                nfcOffDialog = true
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Filled.Nfc, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.editor_read_nfc))
+                    }
+                }
+                OutlinedButton(onClick = { uid = randomUid() }) {
+                    Icon(Icons.Filled.Casino, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.editor_random_uid))
+                }
             }
 
             OutlinedTextField(
@@ -153,6 +188,31 @@ fun CardEditorScreen(
                 }
             }
         }
+    }
+
+    if (scanning) {
+        AlertDialog(
+            onDismissRequest = { scanning = false; nfcReader?.stop() },
+            icon = { Icon(Icons.Filled.Nfc, contentDescription = null) },
+            title = { Text(stringResource(R.string.nfc_scan_title)) },
+            text = { Text(stringResource(R.string.nfc_scan_body)) },
+            confirmButton = {
+                TextButton(onClick = { scanning = false; nfcReader?.stop() }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (nfcOffDialog) {
+        AlertDialog(
+            onDismissRequest = { nfcOffDialog = false },
+            title = { Text(stringResource(R.string.nfc_off_title)) },
+            text = { Text(stringResource(R.string.nfc_off_body)) },
+            confirmButton = {
+                TextButton(onClick = { nfcOffDialog = false }) { Text(stringResource(R.string.close)) }
+            },
+        )
     }
 }
 

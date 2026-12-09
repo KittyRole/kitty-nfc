@@ -13,8 +13,11 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+  }
+
+  androidResources {
     // Keep only the locales we actually ship translations for.
-    resourceConfigurations += setOf("en", "zh-rTW")
+    localeFilters += listOf("en", "zh-rTW")
   }
 
   buildTypes {
@@ -54,6 +57,7 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.appcompat)
 
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)
