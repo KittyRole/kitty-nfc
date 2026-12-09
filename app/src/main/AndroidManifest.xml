@@ -34,6 +34,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widget: list of cards, tap to toggle emulation. -->
+        <receiver
+            android:name=".widget.KittyWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kitty_widget_info" />
+        </receiver>
+
         <!-- Lets AppCompat persist the per-app locale and surface it in system Settings. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

@@ -84,9 +84,15 @@
     <string name="msg_grant_failed">授權失敗:%1$s</string>
     <string name="msg_card_saved">已儲存卡片</string>
 
+    <!-- 小工具 -->
+    <string name="widget_description">從主畫面快速切換 NFC UID 模擬。</string>
+
     <!-- 設定與語言 -->
     <string name="menu_settings">設定</string>
     <string name="settings_language">語言</string>
+    <string name="settings_add_widget">新增主畫面小工具</string>
+    <string name="settings_add_widget_desc">在主畫面放置快速切換小工具。</string>
+    <string name="widget_pin_unsupported">你的桌面啟動器不支援釘選小工具。</string>
     <string name="language_system">跟隨系統</string>
     <string name="language_english">English</string>
     <string name="language_chinese_tw">繁體中文</string>
