@@ -35,6 +35,30 @@
             </intent-filter>
         </activity>
 
+        <!-- Card chooser shown over the shade when the Quick Settings tile is tapped. -->
+        <activity
+            android:name=".tile.CardPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.KittyNFCUID.Picker" />
+
+        <!-- Quick Settings tile: tap to pick a card to emulate. -->
+        <service
+            android:name=".tile.CardTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_nfc"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- Home-screen widget: list of cards, tap to toggle emulation. -->
         <receiver
             android:name=".widget.KittyWidgetReceiver"

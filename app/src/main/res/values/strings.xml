@@ -118,4 +118,35 @@
     <string name="update_later">Later</string>
     <string name="update_latest">You\'re on the latest version.</string>
     <string name="update_failed">Couldn\'t check for updates.</string>
+    <!-- Widget preview -->
+    <string name="widget_preview_card1">Office badge</string>
+    <string name="widget_preview_card2">Gym locker</string>
+
+    <!-- Quick Settings tile / card picker -->
+    <string name="tile_label">NFC card</string>
+    <string name="tile_off">Off</string>
+    <string name="picker_title">Choose a card</string>
+    <string name="picker_empty">No saved cards yet.</string>
+    <string name="picker_open_app">Open app</string>
+    <string name="picker_stop">Stop emulation</string>
+    <string name="picker_failed">Emulation failed. Open the app for details.</string>
+
+    <!-- Import / export -->
+    <string name="settings_export">Export cards</string>
+    <string name="settings_export_desc">Save all cards to a JSON file.</string>
+    <string name="settings_import">Import cards</string>
+    <string name="settings_import_desc">Load cards from a JSON file (same ids are replaced).</string>
+    <string name="export_done">Exported %1$d cards.</string>
+    <string name="export_failed">Export failed.</string>
+    <string name="import_done">Imported %1$d cards.</string>
+    <string name="import_failed">Not a valid card file.</string>
+    <string name="export_password_title">Encrypt backup?</string>
+    <string name="export_password_desc">Set a password to encrypt the file (AES-256). Leave empty to export as plain JSON.</string>
+    <string name="export_no_password">Export without password</string>
+    <string name="import_password_title">Encrypted backup</string>
+    <string name="import_password_desc">Enter the password used when exporting.</string>
+    <string name="action_ok">OK</string>
+    <string name="password">Password</string>
+    <string name="password_confirm">Confirm password</string>
+    <string name="password_wrong">Wrong password.</string>
 </resources>

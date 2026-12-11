@@ -6,6 +6,7 @@ package io.github.kittyrole.nfc.data
 
 import android.content.Context
 import androidx.glance.appwidget.updateAll
+import io.github.kittyrole.nfc.nfc.NfcUidEmulator
 import io.github.kittyrole.nfc.widget.KittyWidget
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -32,6 +33,7 @@ data class NfcCard(
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "cards")
 private val CARDS_KEY = stringPreferencesKey("cards_json")
 private val json = Json { ignoreUnknownKeys = true }
+private val exportFormat = Json { prettyPrint = true; encodeDefaults = true }
 
 /** Persists the user's saved cards as a JSON list in Preferences DataStore. */
 class CardStore(private val context: Context) {
@@ -52,6 +54,25 @@ class CardStore(private val context: Context) {
 
     /** Re-insert a previously deleted card (used by undo). */
     suspend fun restore(card: NfcCard) = upsert(card)
+
+    /** Serialize [cards] as a pretty JSON array for export. */
+    fun exportJson(cards: List<NfcCard>): String = exportFormat.encodeToString(cards)
+
+    /**
+     * Merge cards from an exported JSON array: entries with a known id replace
+     * the existing card, new ones are appended. Returns how many were imported.
+     * Throws if the text is not a valid card list.
+     */
+    suspend fun importJson(text: String): Int {
+        val incoming = json.decodeFromString<List<NfcCard>>(text)
+            .filter { NfcUidEmulator.parseUid(it.uidHex) != null }
+        mutate { list ->
+            val byId = list.associateBy { it.id }.toMutableMap()
+            incoming.forEach { byId[it.id] = it }
+            byId.values.toList()
+        }
+        return incoming.size
+    }
 
     private suspend fun mutate(transform: (List<NfcCard>) -> List<NfcCard>) {
         context.dataStore.edit { prefs ->

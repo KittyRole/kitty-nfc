@@ -118,4 +118,35 @@
     <string name="update_later">稍後</string>
     <string name="update_latest">已是最新版本。</string>
     <string name="update_failed">無法檢查更新。</string>
+    <!-- Widget preview -->
+    <string name="widget_preview_card1">公司門禁卡</string>
+    <string name="widget_preview_card2">健身房置物櫃</string>
+
+    <!-- Quick Settings tile / card picker -->
+    <string name="tile_label">NFC 卡片</string>
+    <string name="tile_off">關閉</string>
+    <string name="picker_title">選擇卡片</string>
+    <string name="picker_empty">尚未儲存任何卡片。</string>
+    <string name="picker_open_app">開啟 App</string>
+    <string name="picker_stop">停止模擬</string>
+    <string name="picker_failed">模擬失敗，請開啟 App 查看詳情。</string>
+
+    <!-- Import / export -->
+    <string name="settings_export">匯出卡片</string>
+    <string name="settings_export_desc">將所有卡片儲存為 JSON 檔。</string>
+    <string name="settings_import">匯入卡片</string>
+    <string name="settings_import_desc">從 JSON 檔載入卡片（相同 id 會被取代）。</string>
+    <string name="export_done">已匯出 %1$d 張卡片。</string>
+    <string name="export_failed">匯出失敗。</string>
+    <string name="import_done">已匯入 %1$d 張卡片。</string>
+    <string name="import_failed">不是有效的卡片檔案。</string>
+    <string name="export_password_title">加密備份？</string>
+    <string name="export_password_desc">設定密碼以加密檔案（AES-256）。留空則匯出為未加密的 JSON。</string>
+    <string name="export_no_password">不加密匯出</string>
+    <string name="import_password_title">已加密的備份</string>
+    <string name="import_password_desc">請輸入匯出時設定的密碼。</string>
+    <string name="action_ok">確定</string>
+    <string name="password">密碼</string>
+    <string name="password_confirm">確認密碼</string>
+    <string name="password_wrong">密碼錯誤。</string>
 </resources>
