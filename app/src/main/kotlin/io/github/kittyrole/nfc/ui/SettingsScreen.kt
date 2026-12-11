@@ -50,6 +50,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import io.github.kittyrole.nfc.widget.KittyWidgetReceiver
 import kotlinx.coroutines.launch
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import io.github.kittyrole.nfc.data.BackupCrypto
+import io.github.kittyrole.nfc.data.CardStore
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +73,98 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     val scope = rememberCoroutineScope()
     var autoUpdate by remember { mutableStateOf(UpdateChecker.isAutoEnabled(context)) }
     var checking by remember { mutableStateOf(false) }
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val store = remember { CardStore(context) }
+    fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+
+    // Export: ask for an optional password first, then pick the destination file.
+    var showExportPassword by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+    // Import: a file that turned out to be encrypted waits here for its password.
+    var pendingEncrypted by remember { mutableStateOf<String?>(null) }
+    var wrongPassword by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val password = exportPassword
+        exportPassword = null
+        if (uri == null) { password?.fill('\u0000'); return@rememberLauncherForActivityResult }
+        scope.launch {
+            val count = runCatching {
+                withContext(Dispatchers.Default) {
+                    val cards = store.cards.first()
+                    val plain = store.exportJson(cards)
+                    val out = if (password != null) BackupCrypto.encrypt(plain, password) else plain
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(out.toByteArray()) }
+                    }
+                    cards.size
+                }
+            }.getOrNull()
+            password?.fill('\u0000')
+            toast(if (count != null) res.getString(R.string.export_done, count) else res.getString(R.string.export_failed))
+        }
+    }
+
+    suspend fun doImport(text: String) {
+        val count = runCatching { store.importJson(text) }.getOrNull()
+        toast(if (count != null) res.getString(R.string.import_done, count) else res.getString(R.string.import_failed))
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val text = runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                }
+            }.getOrNull()
+            when {
+                text == null -> toast(res.getString(R.string.import_failed))
+                BackupCrypto.isEncrypted(text) -> { wrongPassword = false; pendingEncrypted = text }
+                else -> doImport(text)
+            }
+        }
+    }
+
+    if (showExportPassword) {
+        PasswordDialog(
+            title = stringResource(R.string.export_password_title),
+            message = stringResource(R.string.export_password_desc),
+            allowEmpty = true,
+            error = false,
+            onConfirm = { pw ->
+                showExportPassword = false
+                exportPassword = pw.takeIf { it.isNotEmpty() }
+                exportLauncher.launch(if (pw.isNotEmpty()) "kitty-nfc-cards.enc.json" else "kitty-nfc-cards.json")
+            },
+            onDismiss = { showExportPassword = false },
+        )
+    }
+    pendingEncrypted?.let { text ->
+        PasswordDialog(
+            title = stringResource(R.string.import_password_title),
+            message = stringResource(R.string.import_password_desc),
+            allowEmpty = false,
+            error = wrongPassword,
+            onConfirm = { pw ->
+                scope.launch {
+                    val plain = withContext(Dispatchers.Default) {
+                        runCatching { BackupCrypto.decrypt(text, pw) }.also { pw.fill('\u0000') }
+                    }
+                    plain.onSuccess { pendingEncrypted = null; doImport(it) }
+                        .onFailure {
+                            if (it is BackupCrypto.WrongPasswordException) wrongPassword = true
+                            else { pendingEncrypted = null; toast(res.getString(R.string.import_failed)) }
+                        }
+                }
+            },
+            onDismiss = { pendingEncrypted = null },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -96,6 +201,20 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                             ).show()
                         }
                     }
+                },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.FileUpload, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_export)) },
+                supportingContent = { Text(stringResource(R.string.settings_export_desc)) },
+                modifier = Modifier.clickable { showExportPassword = true },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_import)) },
+                supportingContent = { Text(stringResource(R.string.settings_import_desc)) },
+                modifier = Modifier.clickable {
+                    importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 },
             )
             ListItem(
@@ -151,6 +270,63 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
             onDismiss = { showLanguageDialog = false },
         )
     }
+}
+
+/** Password prompt; [allowEmpty] lets the user skip (export without encryption). */
+@Composable
+private fun PasswordDialog(
+    title: String,
+    message: String,
+    allowEmpty: Boolean,
+    error: Boolean,
+    onConfirm: (CharArray) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    // Exporting with a password needs it typed twice to avoid locking yourself out.
+    val needsConfirm = allowEmpty && password.isNotEmpty()
+    val mismatch = needsConfirm && confirm != password
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.password)) },
+                    singleLine = true,
+                    isError = error,
+                    supportingText = if (error) { { Text(stringResource(R.string.password_wrong)) } } else null,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                if (needsConfirm) {
+                    OutlinedTextField(
+                        value = confirm,
+                        onValueChange = { confirm = it },
+                        label = { Text(stringResource(R.string.password_confirm)) },
+                        singleLine = true,
+                        isError = confirm.isNotEmpty() && mismatch,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = (allowEmpty || password.isNotEmpty()) && !mismatch,
+                onClick = { onConfirm(password.toCharArray()) },
+            ) {
+                Text(stringResource(if (allowEmpty && password.isEmpty()) R.string.export_no_password else R.string.action_ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable

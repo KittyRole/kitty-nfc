@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.glance.appwidget.updateAll
 import io.github.kittyrole.nfc.data.NfcCard
+import io.github.kittyrole.nfc.tile.CardTileService
 import io.github.kittyrole.nfc.widget.KittyWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -72,5 +73,6 @@ object EmulationController {
         }
         // Refresh widgets with no open session (open ones collect the flow directly).
         runCatching { KittyWidget().updateAll(context.applicationContext) }
+        CardTileService.requestRefresh(context)
     }
 }
