@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+// Values come from (first match wins): -Pkey=..., env var, then local.properties (git-ignored).
+val localProps = Properties().apply {
+  rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun prop(key: String, env: String? = null): String? =
+  (project.findProperty(key) as String?)
+    ?: env?.let { System.getenv(it) }
+    ?: localProps.getProperty(key)
 
 android {
   namespace = "io.github.kittyrole.nfcuid"
@@ -12,18 +23,21 @@ android {
     minSdk = 31
     targetSdk = 36
     // CI passes -PversionName=1.2.3 -PversionCode=N from the git tag.
-    versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-    versionName = (project.findProperty("versionName") as String?) ?: "1.0"
+    versionCode = prop("versionCode")?.toInt() ?: 1
+    versionName = prop("versionName") ?: "1.0"
   }
 
   signingConfigs {
-    // Populated from env vars in CI (see .github/workflows/release.yml).
-    System.getenv("KEYSTORE_FILE")?.let { path ->
+    // CI uses env vars (see .github/workflows/release.yml); locally use local.properties.
+    prop("release.storeFile", "KEYSTORE_FILE")?.let { path ->
       create("release") {
-        storeFile = file(path)
-        storePassword = System.getenv("KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("KEY_ALIAS")
-        keyPassword = System.getenv("KEY_PASSWORD")
+        storeFile = file(path.replaceFirst("~", System.getProperty("user.home")))
+        storePassword = prop("release.storePassword", "KEYSTORE_PASSWORD")
+          ?: prop("release.storePasswordFile")?.let {
+            file(it.replaceFirst("~", System.getProperty("user.home"))).readText().trim()
+          }
+        keyAlias = prop("release.keyAlias", "KEY_ALIAS")
+        keyPassword = prop("release.keyPassword", "KEY_PASSWORD") ?: storePassword
       }
     }
   }
