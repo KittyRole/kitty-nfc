@@ -149,4 +149,7 @@
     <string name="password">Password</string>
     <string name="password_confirm">Confirm password</string>
     <string name="password_wrong">Wrong password.</string>
+    <string name="widget_empty">Tap to add a card</string>
+    <string name="state_on">● ON</string>
+    <string name="state_off">OFF</string>
 </resources>

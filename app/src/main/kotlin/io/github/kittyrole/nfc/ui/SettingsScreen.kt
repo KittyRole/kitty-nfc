@@ -50,6 +50,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import io.github.kittyrole.nfc.widget.KittyWidgetReceiver
 import kotlinx.coroutines.launch
+import androidx.glance.appwidget.updateAll
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.FileDownload
@@ -266,6 +267,8 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 current = option
                 showLanguageDialog = false
                 AppLocale.apply(option)
+                // Re-render the widget in the new language.
+                scope.launch { runCatching { io.github.kittyrole.nfc.widget.KittyWidget().updateAll(context.applicationContext) } }
             },
             onDismiss = { showLanguageDialog = false },
         )

@@ -149,4 +149,7 @@
     <string name="password">密碼</string>
     <string name="password_confirm">確認密碼</string>
     <string name="password_wrong">密碼錯誤。</string>
+    <string name="widget_empty">點擊新增卡片</string>
+    <string name="state_on">● 開啟</string>
+    <string name="state_off">關閉</string>
 </resources>

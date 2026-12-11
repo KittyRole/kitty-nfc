@@ -41,7 +41,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.LocalContext
 import io.github.kittyrole.nfc.MainActivity
+import io.github.kittyrole.nfc.R
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulationController
@@ -90,7 +92,7 @@ private fun WidgetContent(cards: List<NfcCard>, activeId: String?) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Kitty NFC-UID",
+                LocalContext.current.getString(R.string.app_name),
                 style = TextStyle(
                     color = ColorProvider(OnSurface),
                     fontWeight = FontWeight.Bold,
@@ -106,7 +108,7 @@ private fun WidgetContent(cards: List<NfcCard>, activeId: String?) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "Tap to add a card",
+                    LocalContext.current.getString(R.string.widget_empty),
                     style = TextStyle(color = ColorProvider(OnSurfaceVariant)),
                 )
             }
@@ -145,7 +147,7 @@ private fun CardRow(card: NfcCard, active: Boolean) {
                 )
             }
             Text(
-                if (active) "● ON" else "OFF",
+                LocalContext.current.getString(if (active) R.string.state_on else R.string.state_off),
                 style = TextStyle(
                     color = ColorProvider(if (active) Color.White else OnSurfaceVariant),
                     fontWeight = FontWeight.Bold,
