@@ -148,7 +148,7 @@ private fun PickerRow(card: NfcCard, active: Boolean, enabled: Boolean, onClick:
             Text(formatUid(card.uidHex), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Text(
-            if (active) "● ON" else "OFF",
+            stringResource(if (active) R.string.state_on else R.string.state_off),
             fontWeight = FontWeight.Bold,
             color = if (active) colors.primary else colors.onSurfaceVariant,
         )
