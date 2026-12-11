@@ -107,4 +107,15 @@
     <string name="nfc_scan_body">Hold an NFC card to the back of the phone to read its UID.</string>
     <string name="nfc_off_title">NFC is off</string>
     <string name="nfc_off_body">Turn on NFC to read a tag.</string>
+
+    <!-- Updates -->
+    <string name="settings_auto_update">Check for updates automatically</string>
+    <string name="settings_auto_update_desc">Once a day, from GitHub Releases</string>
+    <string name="settings_check_update">Check for updates now</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">Version %1$s is available (you have %2$s).</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_latest">You\'re on the latest version.</string>
+    <string name="update_failed">Couldn\'t check for updates.</string>
 </resources>

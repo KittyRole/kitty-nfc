@@ -5,6 +5,8 @@
 package io.github.kittyrole.nfcuid.data
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
+import io.github.kittyrole.nfcuid.widget.KittyWidget
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -58,5 +60,6 @@ class CardStore(private val context: Context) {
                 ?: emptyList()
             prefs[CARDS_KEY] = json.encodeToString(transform(current))
         }
+        runCatching { KittyWidget().updateAll(context.applicationContext) }
     }
 }

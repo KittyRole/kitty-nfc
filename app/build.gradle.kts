@@ -11,8 +11,21 @@ android {
     applicationId = "io.github.kittyrole.nfcuid"
     minSdk = 31
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // CI passes -PversionName=1.2.3 -PversionCode=N from the git tag.
+    versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+    versionName = (project.findProperty("versionName") as String?) ?: "1.0"
+  }
+
+  signingConfigs {
+    // Populated from env vars in CI (see .github/workflows/release.yml).
+    System.getenv("KEYSTORE_FILE")?.let { path ->
+      create("release") {
+        storeFile = file(path)
+        storePassword = System.getenv("KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("KEY_ALIAS")
+        keyPassword = System.getenv("KEY_PASSWORD")
+      }
+    }
   }
 
   androidResources {
@@ -23,6 +36,7 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = false
+      signingConfigs.findByName("release")?.let { signingConfig = it }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }

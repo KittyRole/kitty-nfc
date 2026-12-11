@@ -107,4 +107,15 @@
     <string name="nfc_scan_body">將 NFC 卡片靠近手機背面即可讀取其 UID。</string>
     <string name="nfc_off_title">NFC 已關閉</string>
     <string name="nfc_off_body">請開啟 NFC 以讀取卡片。</string>
+
+    <!-- Updates -->
+    <string name="settings_auto_update">自動檢查更新</string>
+    <string name="settings_auto_update_desc">每天一次，從 GitHub Releases 檢查</string>
+    <string name="settings_check_update">立即檢查更新</string>
+    <string name="update_available_title">有可用的更新</string>
+    <string name="update_available_body">新版本 %1$s 已推出（目前版本 %2$s）。</string>
+    <string name="update_download">下載</string>
+    <string name="update_later">稍後</string>
+    <string name="update_latest">已是最新版本。</string>
+    <string name="update_failed">無法檢查更新。</string>
 </resources>
