@@ -183,7 +183,7 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
             ListItem(
                 leadingContent = { Icon(Icons.Filled.Translate, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_language)) },
-                supportingContent = { Text(stringResource(current.labelRes())) },
+                supportingContent = { Text(current.label()) },
                 modifier = Modifier.clickable { showLanguageDialog = true },
             )
             ListItem(
@@ -358,7 +358,7 @@ private fun LanguageDialog(
                         ) {
                             RadioButton(selected = option == current, onClick = { onSelect(option) })
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyLarge)
+                            Text(option.label(), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
@@ -370,8 +370,6 @@ private fun LanguageDialog(
     )
 }
 
-private fun AppLocale.Option.labelRes(): Int = when (this) {
-    AppLocale.Option.SYSTEM -> R.string.language_system
-    AppLocale.Option.ENGLISH -> R.string.language_english
-    AppLocale.Option.CHINESE_TW -> R.string.language_chinese_tw
-}
+@Composable
+private fun AppLocale.Option.label(): String =
+    if (this == AppLocale.Option.SYSTEM) stringResource(R.string.language_system) else nativeName
