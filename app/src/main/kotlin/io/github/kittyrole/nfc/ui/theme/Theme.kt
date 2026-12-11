@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package io.github.kittyrole.nfcuid.ui.theme
+package io.github.kittyrole.nfc.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

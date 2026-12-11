@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -32,8 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import io.github.kittyrole.nfcuid.BuildConfig
-import io.github.kittyrole.nfcuid.R
+import io.github.kittyrole.nfc.BuildConfig
+import io.github.kittyrole.nfc.R
 
 private const val WEBSITE = "https://kittyrole.github.io"
 private const val SOURCE = "https://github.com/kittyrole"

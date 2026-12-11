@@ -2,21 +2,21 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.kittyrole.nfcuid.data.CardStore
-import io.github.kittyrole.nfcuid.data.NfcCard
-import io.github.kittyrole.nfcuid.nfc.DeviceCatalog
-import io.github.kittyrole.nfcuid.nfc.EmulateResult
-import io.github.kittyrole.nfcuid.nfc.EmulationController
-import io.github.kittyrole.nfcuid.nfc.SupportLevel
-import io.github.kittyrole.nfcuid.permission.GrantResult
-import io.github.kittyrole.nfcuid.permission.SecureSettingsPermission
+import io.github.kittyrole.nfc.data.CardStore
+import io.github.kittyrole.nfc.data.NfcCard
+import io.github.kittyrole.nfc.nfc.DeviceCatalog
+import io.github.kittyrole.nfc.nfc.EmulateResult
+import io.github.kittyrole.nfc.nfc.EmulationController
+import io.github.kittyrole.nfc.nfc.SupportLevel
+import io.github.kittyrole.nfc.permission.GrantResult
+import io.github.kittyrole.nfc.permission.SecureSettingsPermission
 import androidx.glance.appwidget.updateAll
-import io.github.kittyrole.nfcuid.widget.KittyWidget
+import io.github.kittyrole.nfc.widget.KittyWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

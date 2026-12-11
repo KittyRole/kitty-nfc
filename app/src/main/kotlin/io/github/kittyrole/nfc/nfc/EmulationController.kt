@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.nfc
+package io.github.kittyrole.nfc.nfc
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -11,8 +11,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.glance.appwidget.updateAll
-import io.github.kittyrole.nfcuid.data.NfcCard
-import io.github.kittyrole.nfcuid.widget.KittyWidget
+import io.github.kittyrole.nfc.data.NfcCard
+import io.github.kittyrole.nfc.widget.KittyWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map

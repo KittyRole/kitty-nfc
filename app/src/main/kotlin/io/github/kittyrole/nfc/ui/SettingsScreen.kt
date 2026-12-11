@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -38,17 +38,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import io.github.kittyrole.nfcuid.BuildConfig
-import io.github.kittyrole.nfcuid.R
-import io.github.kittyrole.nfcuid.update.UpdateChecker
-import io.github.kittyrole.nfcuid.update.UpdateInfo
-import io.github.kittyrole.nfcuid.update.UpdateResult
+import io.github.kittyrole.nfc.BuildConfig
+import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.update.UpdateChecker
+import io.github.kittyrole.nfc.update.UpdateInfo
+import io.github.kittyrole.nfc.update.UpdateResult
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
-import io.github.kittyrole.nfcuid.widget.KittyWidgetReceiver
+import io.github.kittyrole.nfc.widget.KittyWidgetReceiver
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

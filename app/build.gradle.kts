@@ -16,10 +16,10 @@ fun prop(key: String, env: String? = null): String? =
     ?: localProps.getProperty(key)
 
 android {
-  namespace = "io.github.kittyrole.nfcuid"
+  namespace = "io.github.kittyrole.nfc"
   compileSdk = 36
   defaultConfig {
-    applicationId = "io.github.kittyrole.nfcuid"
+    applicationId = "io.github.kittyrole.nfc"
     minSdk = 31
     targetSdk = 36
     // CI passes -PversionName=1.2.3 -PversionCode=N from the git tag.

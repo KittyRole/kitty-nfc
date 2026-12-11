@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.update
+package io.github.kittyrole.nfc.update
 
 import android.content.Intent
 import android.net.Uri
@@ -12,8 +12,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import io.github.kittyrole.nfcuid.BuildConfig
-import io.github.kittyrole.nfcuid.R
+import io.github.kittyrole.nfc.BuildConfig
+import io.github.kittyrole.nfc.R
 
 @Composable
 fun UpdateDialog(info: UpdateInfo, onDismiss: () -> Unit) {

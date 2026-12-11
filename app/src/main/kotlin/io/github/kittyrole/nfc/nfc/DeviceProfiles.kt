@@ -5,7 +5,7 @@
  * The emulation profiles and the device allow-list are adapted from the
  * open-source PixelCardEmulator project (also MIT). See README "Credits".
  */
-package io.github.kittyrole.nfcuid.nfc
+package io.github.kittyrole.nfc.nfc
 
 import android.os.Build
 

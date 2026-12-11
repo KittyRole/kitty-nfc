@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.widget
+package io.github.kittyrole.nfc.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -41,10 +41,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import io.github.kittyrole.nfcuid.MainActivity
-import io.github.kittyrole.nfcuid.data.CardStore
-import io.github.kittyrole.nfcuid.data.NfcCard
-import io.github.kittyrole.nfcuid.nfc.EmulationController
+import io.github.kittyrole.nfc.MainActivity
+import io.github.kittyrole.nfc.data.CardStore
+import io.github.kittyrole.nfc.data.NfcCard
+import io.github.kittyrole.nfc.nfc.EmulationController
 import kotlinx.coroutines.flow.first
 
 private val Background = Color(0xFF141218)

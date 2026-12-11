@@ -5,7 +5,7 @@
  * Vendor-NCI fallback adapted from the open-source PixelCardEmulator project.
  * See README "Credits".
  */
-package io.github.kittyrole.nfcuid.nfc
+package io.github.kittyrole.nfc.nfc
 
 import android.content.Context
 import android.nfc.NfcAdapter
