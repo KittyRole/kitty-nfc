@@ -6,6 +6,8 @@ package io.github.kittyrole.nfcuid.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,9 +62,17 @@ class KittyWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val cards = CardStore(context).cards.first()
-        val activeId = EmulationController.activeCardId(context).first()
-        provideContent { WidgetContent(cards, activeId) }
+        val cardsFlow = CardStore(context).cards
+        val activeFlow = EmulationController.activeCardId(context)
+        val initialCards = cardsFlow.first()
+        val initialActive = activeFlow.first()
+        provideContent {
+            // Collect inside the session so toggles (from widget or app) recompose live;
+            // provideGlance is not re-run while a session is already open.
+            val cards by cardsFlow.collectAsState(initialCards)
+            val activeId by activeFlow.collectAsState(initialActive)
+            WidgetContent(cards, activeId)
+        }
     }
 }
 
@@ -161,7 +171,6 @@ class ToggleEmulationAction : ActionCallback {
         val cardId = parameters[CardIdKey] ?: return
         val card = CardStore(context).cards.first().find { it.id == cardId } ?: return
         EmulationController.toggle(context, card)
-        KittyWidget().update(context, glanceId)
     }
 }
 

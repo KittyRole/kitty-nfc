@@ -38,17 +38,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import io.github.kittyrole.nfcuid.BuildConfig
 import io.github.kittyrole.nfcuid.R
+import io.github.kittyrole.nfcuid.update.UpdateChecker
+import io.github.kittyrole.nfcuid.update.UpdateInfo
+import io.github.kittyrole.nfcuid.update.UpdateResult
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Switch
 import io.github.kittyrole.nfcuid.widget.KittyWidgetReceiver
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var current by remember { mutableStateOf(AppLocale.current()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var autoUpdate by remember { mutableStateOf(UpdateChecker.isAutoEnabled(context)) }
+    var checking by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -82,6 +93,45 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 context,
                                 context.getString(R.string.widget_pin_unsupported),
                                 android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Update, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_auto_update)) },
+                supportingContent = { Text(stringResource(R.string.settings_auto_update_desc)) },
+                trailingContent = {
+                    Switch(checked = autoUpdate, onCheckedChange = {
+                        autoUpdate = it
+                        UpdateChecker.setAutoEnabled(context, it)
+                    })
+                },
+                modifier = Modifier.clickable {
+                    autoUpdate = !autoUpdate
+                    UpdateChecker.setAutoEnabled(context, autoUpdate)
+                },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_check_update)) },
+                supportingContent = { Text("v" + BuildConfig.VERSION_NAME) },
+                trailingContent = {
+                    if (checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                },
+                modifier = Modifier.clickable(enabled = !checking) {
+                    scope.launch {
+                        checking = true
+                        val result = UpdateChecker.check()
+                        checking = false
+                        when (result) {
+                            is UpdateResult.Available -> onUpdateFound(result.info)
+                            UpdateResult.UpToDate -> android.widget.Toast.makeText(
+                                context, R.string.update_latest, android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                            UpdateResult.Failed -> android.widget.Toast.makeText(
+                                context, R.string.update_failed, android.widget.Toast.LENGTH_SHORT,
                             ).show()
                         }
                     }

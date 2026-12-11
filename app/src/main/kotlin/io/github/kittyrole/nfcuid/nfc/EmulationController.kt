@@ -10,7 +10,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.glance.appwidget.updateAll
 import io.github.kittyrole.nfcuid.data.NfcCard
+import io.github.kittyrole.nfcuid.widget.KittyWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -68,5 +70,7 @@ object EmulationController {
         context.emulationDataStore.edit { prefs ->
             if (id == null) prefs.remove(ACTIVE_CARD_ID) else prefs[ACTIVE_CARD_ID] = id
         }
+        // Refresh widgets with no open session (open ones collect the flow directly).
+        runCatching { KittyWidget().updateAll(context.applicationContext) }
     }
 }
