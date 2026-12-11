@@ -94,8 +94,6 @@
     <string name="settings_add_widget_desc">Place a quick-toggle widget on your home screen.</string>
     <string name="widget_pin_unsupported">Your launcher does not support pinning widgets.</string>
     <string name="language_system">System default</string>
-    <string name="language_english">English</string>
-    <string name="language_chinese_tw">Traditional Chinese</string>
 
     <!-- Permission status screen -->
     <string name="permission_status_granted">Permission granted</string>

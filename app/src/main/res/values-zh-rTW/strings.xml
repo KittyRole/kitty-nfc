@@ -94,8 +94,6 @@
     <string name="settings_add_widget_desc">在主畫面放置快速切換小工具。</string>
     <string name="widget_pin_unsupported">你的桌面啟動器不支援釘選小工具。</string>
     <string name="language_system">跟隨系統</string>
-    <string name="language_english">English</string>
-    <string name="language_chinese_tw">繁體中文</string>
 
     <!-- 權限狀態畫面 -->
     <string name="permission_status_granted">已授權</string>
