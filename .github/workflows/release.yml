@@ -37,10 +37,20 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          # versionCode from tag: v1.2.3 -> 10203 (each part must be 0-99).
+          IFS=. read -r MA MI PA <<< "${VERSION%%-*}"
+          MA=${MA:-0}; MI=${MI:-0}; PA=${PA:-0}
+          for n in "$MA" "$MI" "$PA"; do
+            if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -gt 99 ]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH with parts 0-99"; exit 1
+            fi
+          done
+          CODE=$((10#$MA * 10000 + 10#$MI * 100 + 10#$PA))
+          echo "versionName=$VERSION versionCode=$CODE"
           chmod +x gradlew
           ./gradlew :app:assembleRelease \
             -PversionName="$VERSION" \
-            -PversionCode="$GITHUB_RUN_NUMBER"
+            -PversionCode="$CODE"
           cp app/build/outputs/apk/release/app-release.apk "kitty-nfc-uid-$VERSION.apk"
 
       - name: Publish GitHub Release
