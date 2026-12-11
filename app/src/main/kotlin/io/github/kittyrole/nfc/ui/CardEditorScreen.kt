@@ -62,7 +62,7 @@ fun CardEditorScreen(
     onBack: () -> Unit,
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
-    var uid by remember { mutableStateOf(existing?.uidHex ?: randomUid()) }
+    var uid by remember { mutableStateOf(existing?.uidHex ?: "") }
     var note by remember { mutableStateOf(existing?.note ?: "") }
     var colorIndex by remember { mutableIntStateOf(existing?.colorIndex ?: 0) }
 
