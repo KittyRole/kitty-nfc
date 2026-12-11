@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -40,8 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import io.github.kittyrole.nfcuid.R
-import io.github.kittyrole.nfcuid.nfc.SupportLevel
+import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.nfc.SupportLevel
 
 /**
  * Draggable bottom sheet showing the WRITE_SECURE_SETTINGS status. When granted

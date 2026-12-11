@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.kittyrole.nfcuid.R
-import io.github.kittyrole.nfcuid.nfc.SupportLevel
+import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.nfc.SupportLevel
 
 /** Dismissible banner shown when WRITE_SECURE_SETTINGS has not been granted. */
 @Composable

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid
+package io.github.kittyrole.nfc
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -23,23 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.kittyrole.nfcuid.data.NfcCard
-import io.github.kittyrole.nfcuid.nfc.NfcReaderController
-import io.github.kittyrole.nfcuid.permission.SecureSettingsPermission
-import io.github.kittyrole.nfcuid.ui.AboutScreen
-import io.github.kittyrole.nfcuid.ui.AppEvent
-import io.github.kittyrole.nfcuid.ui.AppViewModel
-import io.github.kittyrole.nfcuid.ui.CardEditorScreen
-import io.github.kittyrole.nfcuid.ui.CardListScreen
-import io.github.kittyrole.nfcuid.ui.PermissionSheet
-import io.github.kittyrole.nfcuid.ui.SettingsScreen
-import io.github.kittyrole.nfcuid.ui.stringRes
-import io.github.kittyrole.nfcuid.ui.takesDetail
-import io.github.kittyrole.nfcuid.ui.theme.KittyNFCUIDTheme
-import io.github.kittyrole.nfcuid.update.UpdateChecker
-import io.github.kittyrole.nfcuid.update.UpdateDialog
-import io.github.kittyrole.nfcuid.update.UpdateInfo
-import io.github.kittyrole.nfcuid.update.UpdateResult
+import io.github.kittyrole.nfc.data.NfcCard
+import io.github.kittyrole.nfc.nfc.NfcReaderController
+import io.github.kittyrole.nfc.permission.SecureSettingsPermission
+import io.github.kittyrole.nfc.ui.AboutScreen
+import io.github.kittyrole.nfc.ui.AppEvent
+import io.github.kittyrole.nfc.ui.AppViewModel
+import io.github.kittyrole.nfc.ui.CardEditorScreen
+import io.github.kittyrole.nfc.ui.CardListScreen
+import io.github.kittyrole.nfc.ui.PermissionSheet
+import io.github.kittyrole.nfc.ui.SettingsScreen
+import io.github.kittyrole.nfc.ui.stringRes
+import io.github.kittyrole.nfc.ui.takesDetail
+import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
+import io.github.kittyrole.nfc.update.UpdateChecker
+import io.github.kittyrole.nfc.update.UpdateDialog
+import io.github.kittyrole.nfc.update.UpdateInfo
+import io.github.kittyrole.nfc.update.UpdateResult
 
 class MainActivity : AppCompatActivity() {
 

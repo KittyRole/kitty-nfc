@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  * Part of Kitty NFC-UID. See LICENSE.
  */
-package io.github.kittyrole.nfcuid.ui
+package io.github.kittyrole.nfc.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,8 +56,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.kittyrole.nfcuid.R
-import io.github.kittyrole.nfcuid.data.NfcCard
+import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.data.NfcCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

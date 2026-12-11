@@ -56,7 +56,7 @@ exist.
 3. Run:
 
    ```sh
-   adb shell pm grant io.github.kittyrole.nfcuid android.permission.WRITE_SECURE_SETTINGS
+   adb shell pm grant io.github.kittyrole.nfc android.permission.WRITE_SECURE_SETTINGS
    ```
 
 ### Option B — Shizuku (on-device, one tap)
@@ -78,7 +78,7 @@ Install and launch on a connected device:
 
 ```sh
 ./gradlew :app:installDebug
-adb shell am start -n io.github.kittyrole.nfcuid/.MainActivity
+adb shell am start -n io.github.kittyrole.nfc/.MainActivity
 ```
 
 ## Credits
