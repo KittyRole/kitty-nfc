@@ -36,7 +36,7 @@ data class AppUiState(
     val supportLevel: SupportLevel = SupportLevel.UNSUPPORTED,
     val activeCardId: String? = null,
     val busy: Boolean = false,
-    val showRandomOption: Boolean = true,
+    val showRandomOption: Boolean = false,
 )
 
 /** One-shot events the UI consumes (snackbars, undo). */

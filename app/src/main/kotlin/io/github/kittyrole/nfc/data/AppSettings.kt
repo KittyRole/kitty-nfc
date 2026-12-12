@@ -21,11 +21,11 @@ object AppSettings {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Whether the "Random UID" (stop emulating) entry is shown in the list, widget and tile picker. */
-    fun showRandomOption(context: Context): Boolean = prefs(context).getBoolean(SHOW_RANDOM, true)
+    fun showRandomOption(context: Context): Boolean = prefs(context).getBoolean(SHOW_RANDOM, false)
     fun setShowRandomOption(context: Context, value: Boolean) =
         prefs(context).edit().putBoolean(SHOW_RANDOM, value).apply()
 
-    fun showRandomOptionFlow(context: Context): Flow<Boolean> = booleanFlow(context, SHOW_RANDOM, true)
+    fun showRandomOptionFlow(context: Context): Flow<Boolean> = booleanFlow(context, SHOW_RANDOM, false)
 
     /** Require fingerprint / device credential to open the app. */
     fun appLock(context: Context): Boolean = prefs(context).getBoolean(APP_LOCK, false)
