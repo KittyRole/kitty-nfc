@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">ปลดล็อก Kitty NFC</string>
     <string name="lock_locked">ล็อกอยู่</string>
     <string name="lock_unlock">ปลดล็อก</string>
+    <string name="settings_add_tile">เพิ่มปุ่มในการตั้งค่าด่วน</string>
+    <string name="settings_add_tile_desc">เพิ่มปุ่ม NFC ลงในแผงการตั้งค่าด่วน</string>
+    <string name="tile_already_added">อยู่ในการตั้งค่าด่วนแล้ว</string>
+    <string name="tile_add_manual">แก้ไขแผงการตั้งค่าด่วนแล้วลากปุ่ม Kitty NFC เข้าไป</string>
 </resources>

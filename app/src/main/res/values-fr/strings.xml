@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Déverrouiller Kitty NFC</string>
     <string name="lock_locked">Verrouillé</string>
     <string name="lock_unlock">Déverrouiller</string>
+    <string name="settings_add_tile">Ajouter aux réglages rapides</string>
+    <string name="settings_add_tile_desc">Ajoute le bouton NFC au panneau des réglages rapides</string>
+    <string name="tile_already_added">Déjà dans les réglages rapides</string>
+    <string name="tile_add_manual">Modifiez les réglages rapides et faites glisser le bouton Kitty NFC</string>
 </resources>

@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">解锁 Kitty NFC</string>
     <string name="lock_locked">已锁定</string>
     <string name="lock_unlock">解锁</string>
+    <string name="settings_add_tile">添加快捷设置按钮</string>
+    <string name="settings_add_tile_desc">将 NFC 按钮添加到快捷设置面板</string>
+    <string name="tile_already_added">已在快捷设置中</string>
+    <string name="tile_add_manual">请编辑快捷设置面板，将 Kitty NFC 按钮拖入</string>
 </resources>

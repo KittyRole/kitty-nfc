@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Kitty NFC 잠금 해제</string>
     <string name="lock_locked">잠김</string>
     <string name="lock_unlock">잠금 해제</string>
+    <string name="settings_add_tile">빠른 설정 버튼 추가</string>
+    <string name="settings_add_tile_desc">NFC 버튼을 빠른 설정 패널에 추가</string>
+    <string name="tile_already_added">이미 빠른 설정에 있습니다</string>
+    <string name="tile_add_manual">빠른 설정 패널을 편집해 Kitty NFC 버튼을 끌어다 놓으세요</string>
 </resources>

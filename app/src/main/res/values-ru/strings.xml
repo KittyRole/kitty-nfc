@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Разблокировать Kitty NFC</string>
     <string name="lock_locked">Заблокировано</string>
     <string name="lock_unlock">Разблокировать</string>
+    <string name="settings_add_tile">Добавить в быстрые настройки</string>
+    <string name="settings_add_tile_desc">Добавить кнопку NFC в панель быстрых настроек</string>
+    <string name="tile_already_added">Уже в быстрых настройках</string>
+    <string name="tile_add_manual">Откройте редактирование быстрых настроек и перетащите кнопку Kitty NFC</string>
 </resources>

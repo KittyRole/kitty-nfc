@@ -48,6 +48,7 @@ import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulationController
+import io.github.kittyrole.nfc.ui.maskUid
 import kotlinx.coroutines.flow.first
 
 private val Background = Color(0xFF141218)
@@ -141,18 +142,13 @@ private fun CardRow(card: NfcCard, active: Boolean) {
                 .clickable(actionRunCallback<ToggleEmulationAction>(actionParametersOf(CardIdKey to card.id))),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(GlanceModifier.defaultWeight()) {
-                Text(
-                    card.name.ifBlank { formatUid(card.uidHex) },
-                    style = TextStyle(color = ColorProvider(OnSurface), fontWeight = FontWeight.Medium),
-                    maxLines = 1,
-                )
-                Text(
-                    formatUid(card.uidHex),
-                    style = TextStyle(color = ColorProvider(if (active) OnSurface else OnSurfaceVariant)),
-                    maxLines = 1,
-                )
-            }
+            // The UID is never shown outside the app; unnamed cards get a masked label.
+            Text(
+                card.name.ifBlank { maskUid(card.uidHex) },
+                style = TextStyle(color = ColorProvider(OnSurface), fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+            )
             Text(
                 LocalContext.current.getString(if (active) R.string.state_on else R.string.state_off),
                 style = TextStyle(
@@ -198,10 +194,6 @@ private fun RandomRow(active: Boolean) {
         Spacer(GlanceModifier.height(8.dp))
     }
 }
-
-/** Format "04A23F1C" -> "04:A2:3F:1C" (widget-local copy, no app deps). */
-private fun formatUid(hex: String): String =
-    hex.replace(Regex("[^0-9a-fA-F]"), "").uppercase().chunked(2).joinToString(":")
 
 
 /** Toggles emulation for the tapped card, then refreshes the widget. */

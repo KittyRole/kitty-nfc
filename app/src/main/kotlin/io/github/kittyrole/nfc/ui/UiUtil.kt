@@ -50,3 +50,9 @@ fun randomUid(): String {
     val bytes = ByteArray(4).also { java.security.SecureRandom().nextBytes(it) }
     return bytes.joinToString(":") { "%02X".format(it) }
 }
+
+/** "04A23F1C" -> "••:••:••:1C": tells unnamed cards apart without revealing the UID. */
+fun maskUid(hex: String): String {
+    val bytes = hex.replace(Regex("[^0-9a-fA-F]"), "").uppercase().chunked(2)
+    return bytes.mapIndexed { i, b -> if (i == bytes.lastIndex) b else "••" }.joinToString(":")
+}

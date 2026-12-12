@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Desbloquear Kitty NFC</string>
     <string name="lock_locked">Bloqueado</string>
     <string name="lock_unlock">Desbloquear</string>
+    <string name="settings_add_tile">Añadir botón a Ajustes rápidos</string>
+    <string name="settings_add_tile_desc">Añade el botón NFC al panel de Ajustes rápidos</string>
+    <string name="tile_already_added">Ya está en Ajustes rápidos</string>
+    <string name="tile_add_manual">Edita el panel de Ajustes rápidos y arrastra el botón Kitty NFC</string>
 </resources>

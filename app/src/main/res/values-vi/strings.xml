@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Mở khóa Kitty NFC</string>
     <string name="lock_locked">Đã khóa</string>
     <string name="lock_unlock">Mở khóa</string>
+    <string name="settings_add_tile">Thêm nút Cài đặt nhanh</string>
+    <string name="settings_add_tile_desc">Thêm nút NFC vào bảng Cài đặt nhanh</string>
+    <string name="tile_already_added">Đã có trong Cài đặt nhanh</string>
+    <string name="tile_add_manual">Hãy chỉnh sửa bảng Cài đặt nhanh và kéo nút Kitty NFC vào</string>
 </resources>

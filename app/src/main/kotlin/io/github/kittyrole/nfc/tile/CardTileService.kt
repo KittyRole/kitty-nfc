@@ -14,6 +14,7 @@ import android.service.quicksettings.TileService
 import io.github.kittyrole.nfc.R
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.nfc.EmulationController
+import io.github.kittyrole.nfc.ui.maskUid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,7 +42,7 @@ class CardTileService : TileService() {
                 val tile = qsTile ?: return@collect
                 tile.label = getString(R.string.tile_label)
                 tile.state = if (active != null) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-                tile.subtitle = active?.let { it.name.ifBlank { it.uidHex } } ?: getString(R.string.tile_off)
+                tile.subtitle = active?.let { it.name.ifBlank { maskUid(it.uidHex) } } ?: getString(R.string.tile_off)
                 tile.updateTile()
             }
         }
