@@ -14,7 +14,11 @@ import androidx.glance.appwidget.updateAll
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.tile.CardTileService
 import io.github.kittyrole.nfc.widget.KittyWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -40,39 +44,57 @@ object EmulationController {
     fun activeCardId(context: Context): Flow<String?> =
         context.applicationContext.emulationDataStore.data.map { it[ACTIVE_CARD_ID] }
 
+    /** Serializes NFC controller access between the app, widget and tile. */
+    private val mutex = Mutex()
+
     /**
      * Toggle emulation for [card]: stop if it is already active, otherwise start
      * it (stopping any other active card first). Returns the emulation result.
+     *
+     * The new active id is written *before* the slow NFC work so open widgets and
+     * the app update instantly; it is rolled back if the controller refuses.
      */
-    suspend fun toggle(context: Context, card: NfcCard): EmulateResult {
-        val app = context.applicationContext
-        val current = activeCardId(app).first()
-        val emu = emulator(app)
-        return if (current == card.id) {
-            emu.stop()
-            setActive(app, null)
-            EmulateResult.Success
-        } else {
-            if (current != null) emu.stop()
-            val result = emu.start(card.uidHex)
-            if (result is EmulateResult.Success) setActive(app, card.id) else setActive(app, null)
+    suspend fun toggle(context: Context, card: NfcCard): EmulateResult = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            val current = activeCardId(app).first()
+            val emu = emulator(app)
+            if (current == card.id) {
+                writeActive(app, null)
+                emu.stop()
+                refreshSurfaces(app)
+                EmulateResult.Success
+            } else {
+                writeActive(app, card.id)
+                if (current != null) emu.stop()
+                val result = emu.start(card.uidHex)
+                if (result !is EmulateResult.Success) writeActive(app, null)
+                refreshSurfaces(app)
+                result
+            }
+        }
+    }
+
+    /** Stop any active emulation, so the phone falls back to its own random UID. */
+    suspend fun stop(context: Context): EmulateResult = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            writeActive(app, null)
+            val result = emulator(app).stop()
+            refreshSurfaces(app)
             result
         }
     }
 
-    /** Stop any active emulation (e.g. when its card is deleted). */
-    suspend fun stop(context: Context) {
-        val app = context.applicationContext
-        emulator(app).stop()
-        setActive(app, null)
-    }
-
-    private suspend fun setActive(context: Context, id: String?) {
+    private suspend fun writeActive(context: Context, id: String?) {
         context.emulationDataStore.edit { prefs ->
             if (id == null) prefs.remove(ACTIVE_CARD_ID) else prefs[ACTIVE_CARD_ID] = id
         }
-        // Refresh widgets with no open session (open ones collect the flow directly).
-        runCatching { KittyWidget().updateAll(context.applicationContext) }
+    }
+
+    private suspend fun refreshSurfaces(context: Context) {
+        // Open widget sessions already collect the flow; this covers closed ones.
+        runCatching { KittyWidget().updateAll(context) }
         CardTileService.requestRefresh(context)
     }
 }

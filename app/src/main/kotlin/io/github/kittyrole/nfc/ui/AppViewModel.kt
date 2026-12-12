@@ -7,6 +7,7 @@ package io.github.kittyrole.nfc.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.DeviceCatalog
@@ -35,6 +36,7 @@ data class AppUiState(
     val supportLevel: SupportLevel = SupportLevel.UNSUPPORTED,
     val activeCardId: String? = null,
     val busy: Boolean = false,
+    val showRandomOption: Boolean = true,
 )
 
 /** One-shot events the UI consumes (snackbars, undo). */
@@ -54,6 +56,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = CardStore(app)
 
+    init {
+        viewModelScope.launch { runCatching { store.migrate() } }
+    }
+
     private val permissionState = MutableStateFlow(SecureSettingsPermission.isGranted(app))
     private val busy = MutableStateFlow(false)
 
@@ -66,7 +72,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             permissionState,
             EmulationController.activeCardId(app),
             busy,
-        ) { cards, perm, active, isBusy ->
+            AppSettings.showRandomOptionFlow(app),
+        ) { cards, perm, active, isBusy, showRandom ->
             AppUiState(
                 cards = cards,
                 hasPermission = perm,
@@ -74,6 +81,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 supportLevel = DeviceCatalog.supportForThisDevice(),
                 activeCardId = active,
                 busy = isBusy,
+                showRandomOption = showRandom,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
 
@@ -89,9 +97,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             busy.value = true
             try {
                 val wasActive = uiState.value.activeCardId == card.id
-                val result = withContext(Dispatchers.IO) {
-                    EmulationController.toggle(getApplication(), card)
-                }
+                val result = EmulationController.toggle(getApplication(), card)
                 when (result) {
                     is EmulateResult.Success -> emit(if (wasActive) MsgKey.EMULATION_STOPPED else MsgKey.EMULATION_STARTED)
                     is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
@@ -100,7 +106,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         else MsgKey.EMULATION_FAILED, result.reason,
                     )
                 }
-                refreshWidget()
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
+    /** Stop emulating so the phone presents its own random UID again. */
+    fun useRandomUid() {
+        if (busy.value || uiState.value.activeCardId == null) return
+        viewModelScope.launch {
+            busy.value = true
+            try {
+                when (val r = EmulationController.stop(getApplication())) {
+                    is EmulateResult.Failure -> emit(MsgKey.EMULATION_FAILED, r.reason)
+                    else -> emit(MsgKey.EMULATION_STOPPED)
+                }
             } finally {
                 busy.value = false
             }
@@ -142,7 +163,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteCard(card: NfcCard) {
         viewModelScope.launch {
             if (uiState.value.activeCardId == card.id) {
-                withContext(Dispatchers.IO) { EmulationController.stop(getApplication()) }
+                EmulationController.stop(getApplication())
             }
             store.delete(card.id)
             _events.emit(AppEvent.CardDeleted(card))

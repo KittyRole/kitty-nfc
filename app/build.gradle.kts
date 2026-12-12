@@ -44,7 +44,7 @@ android {
 
   androidResources {
     // Keep only the locales we actually ship translations for.
-    localeFilters += listOf("en", "zh-rTW")
+    localeFilters += listOf("en", "zh-rTW", "zh-rCN", "ja", "ko", "es", "pt-rBR", "de", "fr", "ru", "vi", "th")
   }
 
   buildTypes {
@@ -106,6 +106,9 @@ dependencies {
   // Persistence + serialization
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.kotlinx.serialization.json)
+
+  // App lock (fingerprint / device credential)
+  implementation(libs.androidx.biometric)
 
   // Home-screen widget (Jetpack Glance)
   implementation(libs.androidx.glance.appwidget)

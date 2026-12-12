@@ -44,6 +44,7 @@ import androidx.glance.unit.ColorProvider
 import androidx.glance.LocalContext
 import io.github.kittyrole.nfc.MainActivity
 import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulationController
@@ -66,20 +67,23 @@ class KittyWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val cardsFlow = CardStore(context).cards
         val activeFlow = EmulationController.activeCardId(context)
+        val randomFlow = AppSettings.showRandomOptionFlow(context)
         val initialCards = cardsFlow.first()
         val initialActive = activeFlow.first()
+        val initialRandom = AppSettings.showRandomOption(context)
         provideContent {
             // Collect inside the session so toggles (from widget or app) recompose live;
             // provideGlance is not re-run while a session is already open.
             val cards by cardsFlow.collectAsState(initialCards)
             val activeId by activeFlow.collectAsState(initialActive)
-            WidgetContent(cards, activeId)
+            val showRandom by randomFlow.collectAsState(initialRandom)
+            WidgetContent(cards, activeId, showRandom)
         }
     }
 }
 
 @Composable
-private fun WidgetContent(cards: List<NfcCard>, activeId: String?) {
+private fun WidgetContent(cards: List<NfcCard>, activeId: String?, showRandom: Boolean) {
     Column(
         GlanceModifier
             .fillMaxSize()
@@ -114,6 +118,9 @@ private fun WidgetContent(cards: List<NfcCard>, activeId: String?) {
             }
         } else {
             LazyColumn {
+                if (showRandom) {
+                    item(itemId = RANDOM_ITEM_ID) { RandomRow(active = activeId == null) }
+                }
                 items(cards, itemId = { it.id.hashCode().toLong() }) { card ->
                     CardRow(card, active = card.id == activeId)
                 }
@@ -158,6 +165,40 @@ private fun CardRow(card: NfcCard, active: Boolean) {
     }
 }
 
+private const val RANDOM_ITEM_ID = Long.MIN_VALUE
+
+/** Row that stops emulation so the phone uses its own random UID. */
+@Composable
+private fun RandomRow(active: Boolean) {
+    val ctx = LocalContext.current
+    Column {
+        Row(
+            GlanceModifier
+                .fillMaxWidth()
+                .background(if (active) ActiveSurface else Surface)
+                .cornerRadius(14.dp)
+                .padding(12.dp)
+                .clickable(actionRunCallback<UseRandomUidAction>()),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                ctx.getString(R.string.random_uid),
+                style = TextStyle(color = ColorProvider(OnSurface), fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            Text(
+                ctx.getString(if (active) R.string.state_on else R.string.state_off),
+                style = TextStyle(
+                    color = ColorProvider(if (active) Color.White else OnSurfaceVariant),
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
+        Spacer(GlanceModifier.height(8.dp))
+    }
+}
+
 /** Format "04A23F1C" -> "04:A2:3F:1C" (widget-local copy, no app deps). */
 private fun formatUid(hex: String): String =
     hex.replace(Regex("[^0-9a-fA-F]"), "").uppercase().chunked(2).joinToString(":")
@@ -173,6 +214,13 @@ class ToggleEmulationAction : ActionCallback {
         val cardId = parameters[CardIdKey] ?: return
         val card = CardStore(context).cards.first().find { it.id == cardId } ?: return
         EmulationController.toggle(context, card)
+    }
+}
+
+/** Stops emulation (back to the phone's random UID). */
+class UseRandomUidAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        if (EmulationController.activeCardId(context).first() != null) EmulationController.stop(context)
     }
 }
 

@@ -116,4 +116,14 @@
     <string name="widget_empty">タップしてカードを追加</string>
     <string name="state_on">● オン</string>
     <string name="state_off">オフ</string>
+    <string name="random_uid">ランダム UID（端末デフォルト）</string>
+    <string name="random_uid_desc">エミュレートせず、端末本来のランダム UID を使用</string>
+    <string name="settings_show_random">「ランダム UID」を表示</string>
+    <string name="settings_show_random_desc">リスト・ウィジェット・タイルに停止項目を表示</string>
+    <string name="settings_app_lock">指紋ロック</string>
+    <string name="settings_app_lock_desc">アプリを開くときに指紋または画面ロックを要求</string>
+    <string name="settings_app_lock_unavailable">この端末には指紋または画面ロックが設定されていません</string>
+    <string name="lock_prompt_title">Kitty NFC のロック解除</string>
+    <string name="lock_locked">ロック中</string>
+    <string name="lock_unlock">ロック解除</string>
 </resources>

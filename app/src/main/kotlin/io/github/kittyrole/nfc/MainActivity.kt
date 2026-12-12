@@ -5,6 +5,10 @@
 package io.github.kittyrole.nfc
 
 import android.os.Bundle
+import android.os.SystemClock
+import io.github.kittyrole.nfc.data.AppSettings
+import io.github.kittyrole.nfc.ui.AppLock
+import io.github.kittyrole.nfc.ui.LockScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -46,9 +50,15 @@ class MainActivity : AppCompatActivity() {
     private var viewModelRef: AppViewModel? = null
     private lateinit var nfcReader: NfcReaderController
 
+    /** False while the fingerprint app lock is engaged. */
+    private var unlocked by mutableStateOf(true)
+    private var authInProgress = false
+    private var backgroundedAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         nfcReader = NfcReaderController(this)
+        unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: !AppSettings.appLock(this)
         enableEdgeToEdge()
         setContent {
             KittyNFCUIDTheme {
@@ -56,9 +66,46 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    KittyApp(nfcReader = nfcReader, onViewModel = { viewModelRef = it })
+                    if (unlocked) {
+                        KittyApp(nfcReader = nfcReader, onViewModel = { viewModelRef = it })
+                    } else {
+                        LockScreen(onUnlock = ::promptUnlock)
+                    }
                 }
             }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_UNLOCKED, unlocked)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) backgroundedAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Re-lock after a real trip to the background; short hops (file picker,
+        // Shizuku dialog, the biometric prompt itself) stay unlocked.
+        if (AppSettings.appLock(this) && backgroundedAt != 0L &&
+            SystemClock.elapsedRealtime() - backgroundedAt > RELOCK_AFTER_MS
+        ) {
+            unlocked = false
+        }
+        backgroundedAt = 0L
+        if (!unlocked) promptUnlock()
+    }
+
+    private fun promptUnlock() {
+        if (authInProgress) return
+        if (!AppLock.isAvailable(this)) { unlocked = true; return } // lock removed from device: don't strand the user
+        authInProgress = true
+        AppLock.authenticate(this) { ok ->
+            authInProgress = false
+            if (ok) unlocked = true
         }
     }
 
@@ -68,6 +115,9 @@ class MainActivity : AppCompatActivity() {
         viewModelRef?.refreshPermission()
     }
 }
+
+private const val KEY_UNLOCKED = "unlocked"
+private const val RELOCK_AFTER_MS = 30_000L
 
 /** App destinations (simple state-based navigation, no nav library needed). */
 private sealed interface Screen {
@@ -128,6 +178,7 @@ private fun KittyApp(
             state = state,
             snackbarHostState = snackbarHostState,
             onToggleEmulate = vm::toggleEmulation,
+            onUseRandom = vm::useRandomUid,
             onAddCard = { screen = Screen.Editor(null) },
             onEditCard = { screen = Screen.Editor(it) },
             onDeleteCard = vm::deleteCard,

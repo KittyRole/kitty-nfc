@@ -116,4 +116,14 @@
     <string name="widget_empty">Toque para adicionar um cartão</string>
     <string name="state_on">● LIGADO</string>
     <string name="state_off">DESLIGADO</string>
+    <string name="random_uid">UID aleatório (padrão do telefone)</string>
+    <string name="random_uid_desc">Sem emulação: o telefone usa seu próprio UID aleatório</string>
+    <string name="settings_show_random">Mostrar opção \"UID aleatório\"</string>
+    <string name="settings_show_random_desc">Mostra a opção de parar a emulação na lista, no widget e no bloco</string>
+    <string name="settings_app_lock">Bloqueio por digital</string>
+    <string name="settings_app_lock_desc">Exigir digital ou bloqueio de tela ao abrir o app</string>
+    <string name="settings_app_lock_unavailable">Nenhuma digital ou bloqueio de tela configurado neste dispositivo</string>
+    <string name="lock_prompt_title">Desbloquear Kitty NFC</string>
+    <string name="lock_locked">Bloqueado</string>
+    <string name="lock_unlock">Desbloquear</string>
 </resources>

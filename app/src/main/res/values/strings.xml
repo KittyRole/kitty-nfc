@@ -150,4 +150,14 @@
     <string name="widget_empty">Tap to add a card</string>
     <string name="state_on">● ON</string>
     <string name="state_off">OFF</string>
+    <string name="random_uid">Random UID (phone default)</string>
+    <string name="random_uid_desc">No emulation — the phone uses its own random UID</string>
+    <string name="settings_show_random">Show \"Random UID\" option</string>
+    <string name="settings_show_random_desc">Show the stop-emulation entry in the list, widget and tile</string>
+    <string name="settings_app_lock">Fingerprint lock</string>
+    <string name="settings_app_lock_desc">Require fingerprint or screen lock to open the app</string>
+    <string name="settings_app_lock_unavailable">No fingerprint or screen lock set up on this device</string>
+    <string name="lock_prompt_title">Unlock Kitty NFC</string>
+    <string name="lock_locked">Locked</string>
+    <string name="lock_unlock">Unlock</string>
 </resources>

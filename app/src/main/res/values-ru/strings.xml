@@ -116,4 +116,14 @@
     <string name="widget_empty">Нажмите, чтобы добавить карту</string>
     <string name="state_on">● ВКЛ</string>
     <string name="state_off">ВЫКЛ</string>
+    <string name="random_uid">Случайный UID (по умолчанию)</string>
+    <string name="random_uid_desc">Без эмуляции — телефон использует свой случайный UID</string>
+    <string name="settings_show_random">Показывать «Случайный UID»</string>
+    <string name="settings_show_random_desc">Показывать пункт остановки эмуляции в списке, виджете и плитке</string>
+    <string name="settings_app_lock">Блокировка отпечатком</string>
+    <string name="settings_app_lock_desc">Требовать отпечаток или блокировку экрана при открытии приложения</string>
+    <string name="settings_app_lock_unavailable">На устройстве не настроены отпечаток или блокировка экрана</string>
+    <string name="lock_prompt_title">Разблокировать Kitty NFC</string>
+    <string name="lock_locked">Заблокировано</string>
+    <string name="lock_unlock">Разблокировать</string>
 </resources>
