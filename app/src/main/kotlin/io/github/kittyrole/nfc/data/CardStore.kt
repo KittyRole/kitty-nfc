@@ -14,6 +14,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -31,16 +34,46 @@ data class NfcCard(
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "cards")
+/** Legacy plaintext list (migrated to [CARDS_ENC_KEY] on first write). */
 private val CARDS_KEY = stringPreferencesKey("cards_json")
+/** Card list encrypted with [LocalCrypto] (Android Keystore AES-GCM). */
+private val CARDS_ENC_KEY = stringPreferencesKey("cards_enc")
 private val json = Json { ignoreUnknownKeys = true }
 private val exportFormat = Json { prettyPrint = true; encodeDefaults = true }
 
-/** Persists the user's saved cards as a JSON list in Preferences DataStore. */
+/**
+ * Read the card list. With [strict], an undecryptable list throws instead of
+ * reading as empty, so a write never silently replaces cards it could not read.
+ */
+private fun decode(prefs: Preferences, strict: Boolean = false): List<NfcCard> {
+    prefs[CARDS_ENC_KEY]?.let { enc ->
+        return runCatching { json.decodeFromString<List<NfcCard>>(LocalCrypto.decrypt(enc)) }
+            .getOrElse { if (strict) throw it else emptyList() }
+    }
+    return prefs[CARDS_KEY]?.let { runCatching { json.decodeFromString<List<NfcCard>>(it) }.getOrNull() }
+        ?: emptyList()
+}
+
+/**
+ * Persists the user's saved cards in Preferences DataStore, encrypted at rest
+ * with a Keystore-backed key. A legacy plaintext list is migrated on first use.
+ */
 class CardStore(private val context: Context) {
 
-    val cards: Flow<List<NfcCard>> = context.dataStore.data.map { prefs ->
-        prefs[CARDS_KEY]?.let { runCatching { json.decodeFromString<List<NfcCard>>(it) }.getOrNull() }
-            ?: emptyList()
+    val cards: Flow<List<NfcCard>> = context.dataStore.data
+        .map { decode(it) }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+
+    /** Encrypt a legacy plaintext list in place, if there is one. */
+    suspend fun migrate() {
+        context.dataStore.edit { prefs ->
+            if (prefs[CARDS_KEY] != null) {
+                val list = decode(prefs)
+                prefs[CARDS_ENC_KEY] = LocalCrypto.encrypt(json.encodeToString(list))
+                prefs.remove(CARDS_KEY)
+            }
+        }
     }
 
     /** Insert or replace a card by id. */
@@ -76,10 +109,8 @@ class CardStore(private val context: Context) {
 
     private suspend fun mutate(transform: (List<NfcCard>) -> List<NfcCard>) {
         context.dataStore.edit { prefs ->
-            val current = prefs[CARDS_KEY]
-                ?.let { runCatching { json.decodeFromString<List<NfcCard>>(it) }.getOrNull() }
-                ?: emptyList()
-            prefs[CARDS_KEY] = json.encodeToString(transform(current))
+            prefs[CARDS_ENC_KEY] = LocalCrypto.encrypt(json.encodeToString(transform(decode(prefs, strict = true))))
+            prefs.remove(CARDS_KEY)
         }
         runCatching { KittyWidget().updateAll(context.applicationContext) }
     }

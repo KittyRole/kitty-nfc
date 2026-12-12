@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kittyrole.nfc.MainActivity
 import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulateResult
@@ -64,6 +65,7 @@ class CardPickerActivity : AppCompatActivity() {
             KittyNFCUIDTheme {
                 val cards by store.cards.collectAsStateWithLifecycle(emptyList())
                 val activeId by EmulationController.activeCardId(this).collectAsStateWithLifecycle(null)
+                val showRandom by AppSettings.showRandomOptionFlow(this).collectAsStateWithLifecycle(AppSettings.showRandomOption(this))
                 var busy by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
 
@@ -72,7 +74,7 @@ class CardPickerActivity : AppCompatActivity() {
                     busy = true
                     scope.launch {
                         val wasActive = card.id == activeId
-                        val result = withContext(Dispatchers.IO) { EmulationController.toggle(applicationContext, card) }
+                        val result = EmulationController.toggle(applicationContext, card)
                         val msg = when (result) {
                             is EmulateResult.Success ->
                                 if (wasActive) R.string.msg_emulation_stopped else R.string.msg_emulation_started
@@ -95,6 +97,16 @@ class CardPickerActivity : AppCompatActivity() {
                         } else {
                             Box {
                                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                                    if (showRandom) item(key = "random_uid") {
+                                        RandomPickerRow(activeId == null, enabled = !busy && activeId != null) {
+                                            busy = true
+                                            scope.launch {
+                                                EmulationController.stop(applicationContext)
+                                                Toast.makeText(applicationContext, R.string.msg_emulation_stopped, Toast.LENGTH_SHORT).show()
+                                                finish()
+                                            }
+                                        }
+                                    }
                                     items(cards, key = { it.id }) { card ->
                                         PickerRow(card, card.id == activeId, enabled = !busy) { toggle(card) }
                                     }
@@ -109,11 +121,11 @@ class CardPickerActivity : AppCompatActivity() {
                                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 finish()
                             }) { Text(stringResource(R.string.picker_open_app)) }
-                        } else if (activeId != null) {
+                        } else if (activeId != null && !showRandom) {
                             TextButton(enabled = !busy, onClick = {
                                 busy = true
                                 scope.launch {
-                                    withContext(Dispatchers.IO) { EmulationController.stop(applicationContext) }
+                                    EmulationController.stop(applicationContext)
                                     finish()
                                 }
                             }) { Text(stringResource(R.string.picker_stop)) }
@@ -146,6 +158,33 @@ private fun PickerRow(card: NfcCard, active: Boolean, enabled: Boolean, onClick:
         Column(Modifier.weight(1f)) {
             Text(card.name.ifBlank { formatUid(card.uidHex) }, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(formatUid(card.uidHex), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Text(
+            stringResource(if (active) R.string.state_on else R.string.state_off),
+            fontWeight = FontWeight.Bold,
+            color = if (active) colors.primary else colors.onSurfaceVariant,
+        )
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun RandomPickerRow(active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) colors.secondaryContainer else colors.surfaceContainerHigh)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(colors.outline))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.random_uid), fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(stringResource(R.string.random_uid_desc), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Text(
             stringResource(if (active) R.string.state_on else R.string.state_off),

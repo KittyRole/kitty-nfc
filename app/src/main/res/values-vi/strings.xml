@@ -116,4 +116,14 @@
     <string name="widget_empty">Nhấn để thêm thẻ</string>
     <string name="state_on">● BẬT</string>
     <string name="state_off">TẮT</string>
+    <string name="random_uid">UID ngẫu nhiên (mặc định)</string>
+    <string name="random_uid_desc">Không giả lập — điện thoại dùng UID ngẫu nhiên của nó</string>
+    <string name="settings_show_random">Hiện tùy chọn \"UID ngẫu nhiên\"</string>
+    <string name="settings_show_random_desc">Hiện mục dừng giả lập trong danh sách, tiện ích và ô cài đặt nhanh</string>
+    <string name="settings_app_lock">Khóa vân tay</string>
+    <string name="settings_app_lock_desc">Yêu cầu vân tay hoặc khóa màn hình khi mở ứng dụng</string>
+    <string name="settings_app_lock_unavailable">Thiết bị chưa thiết lập vân tay hoặc khóa màn hình</string>
+    <string name="lock_prompt_title">Mở khóa Kitty NFC</string>
+    <string name="lock_locked">Đã khóa</string>
+    <string name="lock_unlock">Mở khóa</string>
 </resources>

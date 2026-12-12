@@ -116,4 +116,14 @@
     <string name="widget_empty">Toca para añadir una tarjeta</string>
     <string name="state_on">● ACTIVADO</string>
     <string name="state_off">DESACTIVADO</string>
+    <string name="random_uid">UID aleatorio (predeterminado)</string>
+    <string name="random_uid_desc">Sin emulación: el teléfono usa su propio UID aleatorio</string>
+    <string name="settings_show_random">Mostrar opción \"UID aleatorio\"</string>
+    <string name="settings_show_random_desc">Muestra la opción de detener la emulación en la lista, el widget y el mosaico</string>
+    <string name="settings_app_lock">Bloqueo con huella</string>
+    <string name="settings_app_lock_desc">Pedir huella o bloqueo de pantalla al abrir la app</string>
+    <string name="settings_app_lock_unavailable">Este dispositivo no tiene huella ni bloqueo de pantalla</string>
+    <string name="lock_prompt_title">Desbloquear Kitty NFC</string>
+    <string name="lock_locked">Bloqueado</string>
+    <string name="lock_unlock">Desbloquear</string>
 </resources>

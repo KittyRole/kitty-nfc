@@ -116,4 +116,14 @@
     <string name="widget_empty">点按以添加卡片</string>
     <string name="state_on">● 开启</string>
     <string name="state_off">关闭</string>
+    <string name="random_uid">随机 UID（手机默认）</string>
+    <string name="random_uid_desc">不模拟，手机使用自己的随机 UID</string>
+    <string name="settings_show_random">显示“随机 UID”选项</string>
+    <string name="settings_show_random_desc">在列表、小部件和快捷设置中显示停止模拟项</string>
+    <string name="settings_app_lock">指纹锁</string>
+    <string name="settings_app_lock_desc">打开应用时需要指纹或屏幕锁验证</string>
+    <string name="settings_app_lock_unavailable">此设备未设置指纹或屏幕锁</string>
+    <string name="lock_prompt_title">解锁 Kitty NFC</string>
+    <string name="lock_locked">已锁定</string>
+    <string name="lock_unlock">解锁</string>
 </resources>

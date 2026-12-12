@@ -116,4 +116,14 @@
     <string name="widget_empty">Tippen, um eine Karte hinzuzufügen</string>
     <string name="state_on">● AN</string>
     <string name="state_off">AUS</string>
+    <string name="random_uid">Zufällige UID (Standard)</string>
+    <string name="random_uid_desc">Keine Emulation – das Telefon nutzt seine eigene zufällige UID</string>
+    <string name="settings_show_random">Option „Zufällige UID“ anzeigen</string>
+    <string name="settings_show_random_desc">Eintrag zum Beenden der Emulation in Liste, Widget und Kachel anzeigen</string>
+    <string name="settings_app_lock">Fingerabdrucksperre</string>
+    <string name="settings_app_lock_desc">Fingerabdruck oder Displaysperre zum Öffnen der App verlangen</string>
+    <string name="settings_app_lock_unavailable">Auf diesem Gerät ist kein Fingerabdruck und keine Displaysperre eingerichtet</string>
+    <string name="lock_prompt_title">Kitty NFC entsperren</string>
+    <string name="lock_locked">Gesperrt</string>
+    <string name="lock_unlock">Entsperren</string>
 </resources>

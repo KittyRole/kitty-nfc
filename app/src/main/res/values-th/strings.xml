@@ -116,4 +116,14 @@
     <string name="widget_empty">แตะเพื่อเพิ่มบัตร</string>
     <string name="state_on">● เปิด</string>
     <string name="state_off">ปิด</string>
+    <string name="random_uid">UID สุ่ม (ค่าเริ่มต้นของโทรศัพท์)</string>
+    <string name="random_uid_desc">ไม่จำลอง — โทรศัพท์ใช้ UID สุ่มของตัวเอง</string>
+    <string name="settings_show_random">แสดงตัวเลือก \"UID สุ่ม\"</string>
+    <string name="settings_show_random_desc">แสดงรายการหยุดการจำลองในรายการ วิดเจ็ต และไทล์</string>
+    <string name="settings_app_lock">ล็อกด้วยลายนิ้วมือ</string>
+    <string name="settings_app_lock_desc">ต้องใช้ลายนิ้วมือหรือการล็อกหน้าจอเมื่อเปิดแอป</string>
+    <string name="settings_app_lock_unavailable">อุปกรณ์นี้ยังไม่ได้ตั้งค่าลายนิ้วมือหรือการล็อกหน้าจอ</string>
+    <string name="lock_prompt_title">ปลดล็อก Kitty NFC</string>
+    <string name="lock_locked">ล็อกอยู่</string>
+    <string name="lock_unlock">ปลดล็อก</string>
 </resources>

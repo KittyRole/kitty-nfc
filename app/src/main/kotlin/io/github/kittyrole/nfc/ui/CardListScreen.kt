@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.MoreVert
@@ -65,6 +67,7 @@ fun CardListScreen(
     state: AppUiState,
     snackbarHostState: SnackbarHostState,
     onToggleEmulate: (NfcCard) -> Unit,
+    onUseRandom: () -> Unit,
     onAddCard: () -> Unit,
     onEditCard: (NfcCard) -> Unit,
     onDeleteCard: (NfcCard) -> Unit,
@@ -122,6 +125,15 @@ fun CardListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    if (state.showRandomOption) {
+                        item(key = "random_uid") {
+                            RandomUidRow(
+                                isActive = state.activeCardId == null,
+                                enabled = !state.busy,
+                                onClick = onUseRandom,
+                            )
+                        }
+                    }
                     items(state.cards, key = { it.id }) { card ->
                         CardRow(
                             card = card,
@@ -270,6 +282,45 @@ private fun EmptyState(onAddCard: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.empty_cta))
             }
+        }
+    }
+}
+
+/** Pseudo-card: no emulation, so the phone presents its own random UID. */
+@Composable
+private fun RandomUidRow(isActive: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        enabled = enabled,
+        colors = if (isActive) {
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        } else {
+            CardDefaults.outlinedCardColors()
+        },
+    ) {
+        Row(
+            Modifier.padding(16.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(color = MaterialTheme.colorScheme.outline, shape = CircleShape, modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.random_uid), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.random_uid_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (isActive) Icon(Icons.Filled.Check, contentDescription = null)
         }
     }
 }

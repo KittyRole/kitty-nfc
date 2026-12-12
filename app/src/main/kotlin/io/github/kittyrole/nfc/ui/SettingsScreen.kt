@@ -5,6 +5,8 @@
 package io.github.kittyrole.nfc.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +58,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import io.github.kittyrole.nfc.data.BackupCrypto
+import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardType
@@ -76,6 +81,16 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     var checking by remember { mutableStateOf(false) }
     val res = androidx.compose.ui.platform.LocalResources.current
     val store = remember { CardStore(context) }
+    var showRandom by remember { mutableStateOf(AppSettings.showRandomOption(context)) }
+    var appLock by remember { mutableStateOf(AppSettings.appLock(context)) }
+    val lockAvailable = remember { AppLock.isAvailable(context) }
+    fun setAppLock(enable: Boolean) {
+        // Confirm with a successful unlock either way, so nobody else can flip it.
+        val activity = context as? androidx.fragment.app.FragmentActivity ?: return
+        AppLock.authenticate(activity) { ok ->
+            if (ok) { appLock = enable; AppSettings.setAppLock(context, enable) }
+        }
+    }
     fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
 
     // Export: ask for an optional password first, then pick the destination file.
@@ -179,7 +194,7 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             ListItem(
                 leadingContent = { Icon(Icons.Filled.Translate, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_language)) },
@@ -203,6 +218,32 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                         }
                     }
                 },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Shuffle, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_show_random)) },
+                supportingContent = { Text(stringResource(R.string.settings_show_random_desc)) },
+                trailingContent = {
+                    Switch(checked = showRandom, onCheckedChange = {
+                        showRandom = it
+                        AppSettings.setShowRandomOption(context, it)
+                    })
+                },
+                modifier = Modifier.clickable {
+                    showRandom = !showRandom
+                    AppSettings.setShowRandomOption(context, showRandom)
+                },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Fingerprint, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_app_lock)) },
+                supportingContent = {
+                    Text(stringResource(if (lockAvailable) R.string.settings_app_lock_desc else R.string.settings_app_lock_unavailable))
+                },
+                trailingContent = {
+                    Switch(checked = appLock, enabled = lockAvailable, onCheckedChange = { setAppLock(it) })
+                },
+                modifier = Modifier.clickable(enabled = lockAvailable) { setAppLock(!appLock) },
             )
             ListItem(
                 leadingContent = { Icon(Icons.Filled.FileUpload, contentDescription = null) },

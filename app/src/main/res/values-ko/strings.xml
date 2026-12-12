@@ -116,4 +116,14 @@
     <string name="widget_empty">탭하여 카드 추가</string>
     <string name="state_on">● 켜짐</string>
     <string name="state_off">꺼짐</string>
+    <string name="random_uid">랜덤 UID (휴대폰 기본값)</string>
+    <string name="random_uid_desc">에뮬레이션 없음 — 휴대폰 자체 랜덤 UID 사용</string>
+    <string name="settings_show_random">\"랜덤 UID\" 옵션 표시</string>
+    <string name="settings_show_random_desc">목록, 위젯, 타일에 에뮬레이션 중지 항목 표시</string>
+    <string name="settings_app_lock">지문 잠금</string>
+    <string name="settings_app_lock_desc">앱을 열 때 지문 또는 화면 잠금 필요</string>
+    <string name="settings_app_lock_unavailable">이 기기에 지문 또는 화면 잠금이 설정되어 있지 않습니다</string>
+    <string name="lock_prompt_title">Kitty NFC 잠금 해제</string>
+    <string name="lock_locked">잠김</string>
+    <string name="lock_unlock">잠금 해제</string>
 </resources>

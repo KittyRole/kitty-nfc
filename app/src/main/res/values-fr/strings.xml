@@ -116,4 +116,14 @@
     <string name="widget_empty">Appuyez pour ajouter une carte</string>
     <string name="state_on">● ACTIVÉ</string>
     <string name="state_off">DÉSACTIVÉ</string>
+    <string name="random_uid">UID aléatoire (par défaut)</string>
+    <string name="random_uid_desc">Pas d\'émulation : le téléphone utilise son propre UID aléatoire</string>
+    <string name="settings_show_random">Afficher l\'option « UID aléatoire »</string>
+    <string name="settings_show_random_desc">Affiche l\'entrée d\'arrêt de l\'émulation dans la liste, le widget et la tuile</string>
+    <string name="settings_app_lock">Verrouillage par empreinte</string>
+    <string name="settings_app_lock_desc">Exiger l\'empreinte ou le verrouillage de l\'écran pour ouvrir l\'appli</string>
+    <string name="settings_app_lock_unavailable">Aucune empreinte ni verrouillage d\'écran configuré sur cet appareil</string>
+    <string name="lock_prompt_title">Déverrouiller Kitty NFC</string>
+    <string name="lock_locked">Verrouillé</string>
+    <string name="lock_unlock">Déverrouiller</string>
 </resources>
