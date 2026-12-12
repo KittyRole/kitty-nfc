@@ -49,7 +49,7 @@ import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulateResult
 import io.github.kittyrole.nfc.nfc.EmulationController
 import io.github.kittyrole.nfc.ui.accentFor
-import io.github.kittyrole.nfc.ui.formatUid
+import io.github.kittyrole.nfc.ui.maskUid
 import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -156,8 +156,7 @@ private fun PickerRow(card: NfcCard, active: Boolean, enabled: Boolean, onClick:
         Box(Modifier.size(12.dp).clip(CircleShape).background(accentFor(card.colorIndex)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(card.name.ifBlank { formatUid(card.uidHex) }, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(formatUid(card.uidHex), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(card.name.ifBlank { maskUid(card.uidHex) }, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         Text(
             stringResource(if (active) R.string.state_on else R.string.state_off),

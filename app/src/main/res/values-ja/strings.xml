@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Kitty NFC のロック解除</string>
     <string name="lock_locked">ロック中</string>
     <string name="lock_unlock">ロック解除</string>
+    <string name="settings_add_tile">クイック設定ボタンを追加</string>
+    <string name="settings_add_tile_desc">NFC ボタンをクイック設定パネルに追加</string>
+    <string name="tile_already_added">すでにクイック設定にあります</string>
+    <string name="tile_add_manual">クイック設定パネルを編集して Kitty NFC ボタンをドラッグしてください</string>
 </resources>

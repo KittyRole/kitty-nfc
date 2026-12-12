@@ -126,4 +126,8 @@
     <string name="lock_prompt_title">Kitty NFC entsperren</string>
     <string name="lock_locked">Gesperrt</string>
     <string name="lock_unlock">Entsperren</string>
+    <string name="settings_add_tile">Schnelleinstellungs-Schaltfläche hinzufügen</string>
+    <string name="settings_add_tile_desc">NFC-Schaltfläche zu den Schnelleinstellungen hinzufügen</string>
+    <string name="tile_already_added">Bereits in den Schnelleinstellungen</string>
+    <string name="tile_add_manual">Bearbeite die Schnelleinstellungen und ziehe die Kitty-NFC-Schaltfläche hinein</string>
 </resources>

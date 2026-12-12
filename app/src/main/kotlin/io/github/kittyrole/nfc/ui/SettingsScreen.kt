@@ -62,6 +62,7 @@ import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardType
@@ -218,6 +219,12 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                         }
                     }
                 },
+            )
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Nfc, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_add_tile)) },
+                supportingContent = { Text(stringResource(R.string.settings_add_tile_desc)) },
+                modifier = Modifier.clickable { requestAddTile(context) },
             )
             ListItem(
                 leadingContent = { Icon(Icons.Filled.Shuffle, contentDescription = null) },
@@ -414,3 +421,26 @@ private fun LanguageDialog(
 @Composable
 private fun AppLocale.Option.label(): String =
     if (this == AppLocale.Option.SYSTEM) stringResource(R.string.language_system) else nativeName
+
+/** Ask the system to add the Quick Settings tile (Android 13+); otherwise explain how. */
+private fun requestAddTile(context: android.content.Context) {
+    fun toast(res: Int) = android.widget.Toast.makeText(context, res, android.widget.Toast.LENGTH_LONG).show()
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+        toast(R.string.tile_add_manual)
+        return
+    }
+    val sbm = context.getSystemService(android.app.StatusBarManager::class.java)
+    sbm.requestAddTileService(
+        android.content.ComponentName(context, io.github.kittyrole.nfc.tile.CardTileService::class.java),
+        context.getString(R.string.tile_label),
+        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_nfc),
+        context.mainExecutor,
+    ) { result ->
+        when (result) {
+            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> toast(R.string.tile_already_added)
+            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
+            else -> toast(R.string.tile_add_manual)
+        }
+    }
+}

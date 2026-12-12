@@ -160,4 +160,8 @@
     <string name="lock_prompt_title">Unlock Kitty NFC</string>
     <string name="lock_locked">Locked</string>
     <string name="lock_unlock">Unlock</string>
+    <string name="settings_add_tile">Add Quick Settings button</string>
+    <string name="settings_add_tile_desc">Add the NFC button to your Quick Settings panel</string>
+    <string name="tile_already_added">Already in Quick Settings</string>
+    <string name="tile_add_manual">Edit your Quick Settings panel and drag in the Kitty NFC button</string>
 </resources>
