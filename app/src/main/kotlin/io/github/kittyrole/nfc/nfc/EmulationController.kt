@@ -75,6 +75,23 @@ object EmulationController {
         }
     }
 
+    /** Id recorded as active while a UID set over ADB (not a saved card) is emulated. */
+    const val ADB_ID = "adb"
+
+    /** Emulate a raw [uidHex] (from ADB), replacing whatever is active. */
+    suspend fun startUid(context: Context, uidHex: String): EmulateResult = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            val emu = emulator(app)
+            if (activeCardId(app).first() != null) emu.stop()
+            writeActive(app, ADB_ID)
+            val result = emu.start(uidHex)
+            if (result !is EmulateResult.Success) writeActive(app, null)
+            refreshSurfaces(app)
+            result
+        }
+    }
+
     /** Stop any active emulation, so the phone falls back to its own random UID. */
     suspend fun stop(context: Context): EmulateResult = mutex.withLock {
         withContext(Dispatchers.IO) {

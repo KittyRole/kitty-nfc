@@ -164,4 +164,5 @@
     <string name="settings_add_tile_desc">將 NFC 按鈕加入快速設定面板</string>
     <string name="tile_already_added">已在快速設定中</string>
     <string name="tile_add_manual">請編輯快速設定面板，將 Kitty NFC 按鈕拖曳進去</string>
+    <string name="card_unnamed">未命名卡片</string>
 </resources>

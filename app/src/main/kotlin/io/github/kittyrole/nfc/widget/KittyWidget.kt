@@ -48,7 +48,6 @@ import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulationController
-import io.github.kittyrole.nfc.ui.maskUid
 import kotlinx.coroutines.flow.first
 
 private val Background = Color(0xFF141218)
@@ -142,9 +141,9 @@ private fun CardRow(card: NfcCard, active: Boolean) {
                 .clickable(actionRunCallback<ToggleEmulationAction>(actionParametersOf(CardIdKey to card.id))),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The UID is never shown outside the app; unnamed cards get a masked label.
+            // The UID is never shown outside the app; unnamed cards get a generic label.
             Text(
-                card.name.ifBlank { maskUid(card.uidHex) },
+                card.name.ifBlank { LocalContext.current.getString(R.string.card_unnamed) },
                 style = TextStyle(color = ColorProvider(OnSurface), fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),

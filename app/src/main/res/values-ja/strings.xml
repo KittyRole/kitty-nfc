@@ -130,4 +130,5 @@
     <string name="settings_add_tile_desc">NFC ボタンをクイック設定パネルに追加</string>
     <string name="tile_already_added">すでにクイック設定にあります</string>
     <string name="tile_add_manual">クイック設定パネルを編集して Kitty NFC ボタンをドラッグしてください</string>
+    <string name="card_unnamed">名前のないカード</string>
 </resources>
