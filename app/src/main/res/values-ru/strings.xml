@@ -131,4 +131,17 @@
     <string name="tile_already_added">Уже в быстрых настройках</string>
     <string name="tile_add_manual">Откройте редактирование быстрых настроек и перетащите кнопку Kitty NFC</string>
     <string name="card_unnamed">Карта без названия</string>
+    <string name="select_all">Выбрать все</string>
+    <plurals name="selected_count">
+        <item quantity="one">Выбрано: %d</item>
+        <item quantity="few">Выбрано: %d</item>
+        <item quantity="many">Выбрано: %d</item>
+        <item quantity="other">Выбрано: %d</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="one">Удалено карт: %d</item>
+        <item quantity="few">Удалено карт: %d</item>
+        <item quantity="many">Удалено карт: %d</item>
+        <item quantity="other">Удалено карт: %d</item>
+    </plurals>
 </resources>

@@ -131,4 +131,13 @@
     <string name="tile_already_added">Déjà dans les réglages rapides</string>
     <string name="tile_add_manual">Modifiez les réglages rapides et faites glisser le bouton Kitty NFC</string>
     <string name="card_unnamed">Carte sans nom</string>
+    <string name="select_all">Tout sélectionner</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d sélectionnée</item>
+        <item quantity="other">%d sélectionnées</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="one">%d carte supprimée</item>
+        <item quantity="other">%d cartes supprimées</item>
+    </plurals>
 </resources>

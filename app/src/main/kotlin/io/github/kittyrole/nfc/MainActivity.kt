@@ -163,13 +163,17 @@ private fun KittyApp(
                     }
                     snackbarHostState.showSnackbar(text)
                 }
-                is AppEvent.CardDeleted -> {
+                is AppEvent.CardsDeleted -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.card_deleted),
+                        message = if (event.cards.size == 1) {
+                            context.getString(R.string.card_deleted)
+                        } else {
+                            context.resources.getQuantityString(R.plurals.cards_deleted, event.cards.size, event.cards.size)
+                        },
                         actionLabel = context.getString(R.string.action_undo),
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        vm.restoreCard(event.card)
+                        vm.restoreCards(event.cards)
                     }
                 }
             }
@@ -185,6 +189,7 @@ private fun KittyApp(
             onAddCard = { screen = Screen.Editor(null) },
             onEditCard = { screen = Screen.Editor(it) },
             onDeleteCard = vm::deleteCard,
+            onDeleteCards = vm::deleteCards,
             onOpenPermission = { showPermissionSheet = true },
             onOpenSettings = { screen = Screen.Settings },
             onOpenAbout = { screen = Screen.About },

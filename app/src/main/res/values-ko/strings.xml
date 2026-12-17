@@ -131,4 +131,12 @@
     <string name="tile_already_added">이미 빠른 설정에 있습니다</string>
     <string name="tile_add_manual">빠른 설정 패널을 편집해 Kitty NFC 버튼을 끌어다 놓으세요</string>
     <string name="card_unnamed">이름 없는 카드</string>
+    <string name="select_all">모두 선택</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d개 선택됨</item>
+        <item quantity="other">%d개 선택됨</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="other">카드 %d개 삭제됨</item>
+    </plurals>
 </resources>

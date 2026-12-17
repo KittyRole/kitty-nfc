@@ -84,7 +84,14 @@ class CardStore(private val context: Context) {
         else list + card
     }
 
-    suspend fun delete(id: String) = mutate { list -> list.filterNot { it.id == id } }
+    suspend fun delete(ids: Set<String>) = mutate { list -> list.filterNot { it.id in ids } }
+
+    /** Re-insert [cards] (e.g. undo of a delete), replacing any with the same id. */
+    suspend fun upsertAll(cards: List<NfcCard>) = mutate { list ->
+        val byId = list.associateBy { it.id }.toMutableMap()
+        cards.forEach { byId[it.id] = it }
+        byId.values.toList()
+    }
 
     /** Serialize [cards] as a pretty JSON array for export. */
     fun exportJson(cards: List<NfcCard>): String = exportFormat.encodeToString(cards)
