@@ -89,7 +89,8 @@ class CardPickerActivity : AppCompatActivity() {
             KittyNFCUIDTheme {
                 val cards by store.cards.collectAsStateWithLifecycle(emptyList())
                 val activeId by EmulationController.activeCardId(this).collectAsStateWithLifecycle(null)
-                val showRandom by AppSettings.showRandomOptionFlow(this).collectAsStateWithLifecycle(AppSettings.showRandomOption(this))
+                val initialRandom = remember { AppSettings.showRandomOption(this) }
+                val showRandom by AppSettings.showRandomOptionFlow(this).collectAsStateWithLifecycle(initialRandom)
                 var busy by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
 
@@ -177,7 +178,7 @@ private fun PickerScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (showRandom) item(key = "random_uid") {
+                    if (showRandom) item(key = "random_uid", contentType = "random") {
                         PickerCard(
                             title = stringResource(R.string.random_uid),
                             subtitle = stringResource(R.string.random_uid_desc),
@@ -188,7 +189,7 @@ private fun PickerScreen(
                             onClick = onRandom,
                         )
                     }
-                    items(cards, key = { it.id }) { card ->
+                    items(cards, key = { it.id }, contentType = { "card" }) { card ->
                         PickerCard(
                             title = card.name.ifBlank { stringResource(R.string.card_unnamed) },
                             subtitle = card.note.takeIf { it.isNotBlank() },

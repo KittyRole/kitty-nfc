@@ -23,8 +23,6 @@ object LocalCrypto {
     private val b64e = Base64.getEncoder()
     private val b64d = Base64.getDecoder()
 
-    fun isEncrypted(text: String): Boolean = text.startsWith(PREFIX)
-
     fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -39,8 +37,14 @@ object LocalCrypto {
         return cipher.doFinal(raw, 12, raw.size - 12).decodeToString()
     }
 
+    @Volatile
+    private var cachedKey: SecretKey? = null
+
+    /** Keystore lookup is an IPC; do it once per process. */
     @Synchronized
-    private fun key(): SecretKey {
+    private fun key(): SecretKey = cachedKey ?: loadKey().also { cachedKey = it }
+
+    private fun loadKey(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {

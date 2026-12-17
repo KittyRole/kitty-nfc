@@ -126,7 +126,7 @@ fun CardListScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (state.showRandomOption) {
-                        item(key = "random_uid") {
+                        item(key = "random_uid", contentType = "random") {
                             RandomUidRow(
                                 isActive = state.activeCardId == null,
                                 enabled = !state.busy,
@@ -134,7 +134,7 @@ fun CardListScreen(
                             )
                         }
                     }
-                    items(state.cards, key = { it.id }) { card ->
+                    items(state.cards, key = { it.id }, contentType = { "card" }) { card ->
                         CardRow(
                             card = card,
                             isActive = card.id == state.activeCardId,

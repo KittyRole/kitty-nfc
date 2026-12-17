@@ -7,6 +7,7 @@ package io.github.kittyrole.nfc.data
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import io.github.kittyrole.nfc.nfc.NfcUidEmulator
+import io.github.kittyrole.nfc.tile.CardTileService
 import io.github.kittyrole.nfc.widget.KittyWidget
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -85,9 +86,6 @@ class CardStore(private val context: Context) {
 
     suspend fun delete(id: String) = mutate { list -> list.filterNot { it.id == id } }
 
-    /** Re-insert a previously deleted card (used by undo). */
-    suspend fun restore(card: NfcCard) = upsert(card)
-
     /** Serialize [cards] as a pretty JSON array for export. */
     fun exportJson(cards: List<NfcCard>): String = exportFormat.encodeToString(cards)
 
@@ -113,5 +111,6 @@ class CardStore(private val context: Context) {
             prefs.remove(CARDS_KEY)
         }
         runCatching { KittyWidget().updateAll(context.applicationContext) }
+        CardTileService.requestRefresh(context.applicationContext)
     }
 }
