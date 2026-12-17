@@ -4,7 +4,12 @@
 
     <!-- NFC is used to drive the on-device NFC-A (ISO 14443-A) UID emulation. -->
     <uses-permission android:name="android.permission.NFC" />
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Not needed: no network access; the fingerprint API is superseded by USE_BIOMETRIC on
+         minSdk 31; WorkManager (pulled in by Glance) uses no network constraints or boot rescheduling. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <!--

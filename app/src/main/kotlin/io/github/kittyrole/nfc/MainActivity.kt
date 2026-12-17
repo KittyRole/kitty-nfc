@@ -42,10 +42,6 @@ import io.github.kittyrole.nfc.ui.SettingsScreen
 import io.github.kittyrole.nfc.ui.stringRes
 import io.github.kittyrole.nfc.ui.takesDetail
 import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
-import io.github.kittyrole.nfc.update.UpdateChecker
-import io.github.kittyrole.nfc.update.UpdateDialog
-import io.github.kittyrole.nfc.update.UpdateInfo
-import io.github.kittyrole.nfc.update.UpdateResult
 
 class MainActivity : AppCompatActivity() {
 
@@ -142,14 +138,7 @@ private fun KittyApp(
     var screen by remember { mutableStateOf<Screen>(Screen.List) }
     var showPermissionSheet by remember { mutableStateOf(false) }
 
-    var update by remember { mutableStateOf<UpdateInfo?>(null) }
-
     onViewModel(vm)
-
-    // Daily background update check (silent unless a newer release exists).
-    LaunchedEffect(Unit) {
-        (UpdateChecker.autoCheck(context) as? UpdateResult.Available)?.let { update = it.info }
-    }
 
     // Consume one-shot events: snackbars and undo for deletions.
     LaunchedEffect(Unit) {
@@ -202,12 +191,9 @@ private fun KittyApp(
         )
         is Screen.Settings -> SettingsScreen(
             onBack = { screen = Screen.List },
-            onUpdateFound = { update = it },
         )
         is Screen.About -> AboutScreen(onBack = { screen = Screen.List })
     }
-
-    update?.let { UpdateDialog(it, onDismiss = { update = null }) }
 
     if (showPermissionSheet) {
         PermissionSheet(
