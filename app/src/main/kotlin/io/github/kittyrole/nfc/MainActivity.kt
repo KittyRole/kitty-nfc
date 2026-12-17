@@ -5,6 +5,8 @@
 package io.github.kittyrole.nfc
 
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import io.github.kittyrole.nfc.widget.KittyWidget
 import android.os.SystemClock
 import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.ui.AppLock
@@ -57,6 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        KittyWidget.publishPreviews(this, lifecycleScope)
         nfcReader = NfcReaderController(this)
         unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: !AppSettings.appLock(this)
         enableEdgeToEdge()

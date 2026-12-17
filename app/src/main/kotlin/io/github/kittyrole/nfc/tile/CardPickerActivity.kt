@@ -51,6 +51,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItem
+import io.github.kittyrole.nfc.ui.Avatar
+import io.github.kittyrole.nfc.ui.cardListItemColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -232,22 +235,18 @@ private fun PickerCard(
             CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
         },
     ) {
-        Row(Modifier.padding(20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Surface(color = accent, shape = CircleShape, modifier = Modifier.size(48.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = Color.White) }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Text(
-                stringResource(if (active) R.string.state_on else R.string.state_off),
-                fontWeight = FontWeight.Bold,
-                color = if (active) colors.primary else colors.onSurfaceVariant,
-            )
-        }
+        ListItem(
+            colors = cardListItemColors(),
+            leadingContent = { Avatar(accent, icon) },
+            headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingContent = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+            trailingContent = {
+                Text(
+                    stringResource(if (active) R.string.state_on else R.string.state_off),
+                    fontWeight = FontWeight.Bold,
+                    color = if (active) colors.primary else colors.onSurfaceVariant,
+                )
+            },
+        )
     }
 }
