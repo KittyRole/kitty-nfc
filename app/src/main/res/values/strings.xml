@@ -18,16 +18,12 @@
     <!-- Permission banner / sheet -->
     <string name="permission_banner_title">Permission required</string>
     <string name="permission_banner_subtitle">WRITE_SECURE_SETTINGS is needed to emulate a UID. Tap to grant.</string>
-    <string name="permission_granted_banner">Permission granted · ready to emulate</string>
-    <string name="permission_sheet_title">Grant WRITE_SECURE_SETTINGS</string>
     <string name="permission_sheet_subtitle">A normal app cannot get this permission at install. Use one of the methods below once.</string>
     <string name="grant_via_shizuku">Grant via Shizuku</string>
     <string name="grant_via_shizuku_desc">One tap, if Shizuku is installed and running.</string>
     <string name="grant_via_adb">Grant via ADB</string>
-    <string name="grant_via_adb_desc">Run this from a computer with the phone connected.</string>
     <string name="adb_steps">1. Enable USB debugging.\n2. Connect the phone to a computer.\n3. Run the command below.</string>
     <string name="copy">Copy</string>
-    <string name="copied">Copied to clipboard</string>
     <string name="close">Close</string>
 
     <!-- Device support -->
@@ -35,7 +31,6 @@
     <string name="support_supported">Supported</string>
     <string name="support_experimental">Experimental</string>
     <string name="support_unsupported">Unsupported</string>
-    <string name="support_unsupported_hint">No known UID-emulation path for this device. Attempts may fail.</string>
 
     <!-- Card item -->
     <string name="card_emulating">Emulating</string>
@@ -107,15 +102,6 @@
     <string name="nfc_off_body">Turn on NFC to read a tag.</string>
 
     <!-- Updates -->
-    <string name="settings_auto_update">Check for updates automatically</string>
-    <string name="settings_auto_update_desc">Once a day, from GitHub Releases</string>
-    <string name="settings_check_update">Check for updates now</string>
-    <string name="update_available_title">Update available</string>
-    <string name="update_available_body">Version %1$s is available (you have %2$s).</string>
-    <string name="update_download">Download</string>
-    <string name="update_later">Later</string>
-    <string name="update_latest">You\'re on the latest version.</string>
-    <string name="update_failed">Couldn\'t check for updates.</string>
     <!-- Widget preview -->
     <string name="widget_preview_card1">Office badge</string>
     <string name="widget_preview_card2">Gym locker</string>
@@ -126,7 +112,6 @@
     <string name="picker_title">Choose a card</string>
     <string name="picker_empty">No saved cards yet.</string>
     <string name="picker_open_app">Open app</string>
-    <string name="picker_stop">Stop emulation</string>
     <string name="picker_failed">Emulation failed. Open the app for details.</string>
 
     <!-- Import / export -->

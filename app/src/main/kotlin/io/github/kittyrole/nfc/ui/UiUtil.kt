@@ -51,10 +51,4 @@ fun randomUid(): String {
     return bytes.joinToString(":") { "%02X".format(it) }
 }
 
-/** "04A23F1C" -> "••:••:••:1C": tells unnamed cards apart without revealing the UID. */
-fun maskUid(hex: String): String {
-    val bytes = hex.cleanHex().chunked(2)
-    return bytes.mapIndexed { i, b -> if (i == bytes.lastIndex) b else "••" }.joinToString(":")
-}
-
 private fun String.cleanHex(): String = filter { it.isHexDigit() }.uppercase()

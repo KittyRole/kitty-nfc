@@ -45,15 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import io.github.kittyrole.nfc.BuildConfig
 import io.github.kittyrole.nfc.R
-import io.github.kittyrole.nfc.update.UpdateChecker
-import io.github.kittyrole.nfc.update.UpdateInfo
-import io.github.kittyrole.nfc.update.UpdateResult
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
 import io.github.kittyrole.nfc.widget.KittyWidgetReceiver
 import kotlinx.coroutines.launch
@@ -78,13 +71,11 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
+fun SettingsScreen(onBack: () -> Unit) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var current by remember { mutableStateOf(AppLocale.current()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var autoUpdate by remember { mutableStateOf(UpdateChecker.isAutoEnabled(context)) }
-    var checking by remember { mutableStateOf(false) }
     val res = androidx.compose.ui.platform.LocalResources.current
     val store = remember { CardStore(context) }
     var showRandom by remember { mutableStateOf(AppSettings.showRandomOption(context)) }
@@ -258,36 +249,6 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 supportingContent = { Text(stringResource(R.string.settings_import_desc)) },
                 modifier = Modifier.clickable {
                     importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                },
-            )
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Update, contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.settings_auto_update)) },
-                supportingContent = { Text(stringResource(R.string.settings_auto_update_desc)) },
-                trailingContent = { Switch(checked = autoUpdate, onCheckedChange = null) },
-                modifier = Modifier.toggleable(value = autoUpdate, role = Role.Switch) {
-                    autoUpdate = it
-                    UpdateChecker.setAutoEnabled(context, it)
-                },
-            )
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.settings_check_update)) },
-                supportingContent = { Text("v" + BuildConfig.VERSION_NAME) },
-                trailingContent = {
-                    if (checking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                },
-                modifier = Modifier.clickable(enabled = !checking) {
-                    scope.launch {
-                        checking = true
-                        val result = UpdateChecker.check()
-                        checking = false
-                        when (result) {
-                            is UpdateResult.Available -> onUpdateFound(result.info)
-                            UpdateResult.UpToDate -> toast(res.getString(R.string.update_latest))
-                            UpdateResult.Failed -> toast(res.getString(R.string.update_failed))
-                        }
-                    }
                 },
             )
         }
