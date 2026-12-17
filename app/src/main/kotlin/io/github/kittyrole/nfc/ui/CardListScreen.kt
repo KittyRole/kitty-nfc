@@ -4,6 +4,10 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +25,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.TouchApp
@@ -46,8 +54,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -59,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,14 +83,42 @@ fun CardListScreen(
     onAddCard: () -> Unit,
     onEditCard: (NfcCard) -> Unit,
     onDeleteCard: (NfcCard) -> Unit,
+    onDeleteCards: (Set<String>) -> Unit,
     onOpenPermission: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    // Ids of cards picked in selection mode; non-empty means selection mode is on.
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    // Drop ids of cards that no longer exist (deleted elsewhere).
+    val liveIds = state.cards.mapTo(HashSet()) { it.id }
+    if (!liveIds.containsAll(selected)) selected = selected intersect liveIds
+    val selecting = selected.isNotEmpty()
+    BackHandler(enabled = selecting) { selected = emptySet() }
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (selecting) {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { selected = emptySet() }) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_cancel))
+                        }
+                    },
+                    title = { Text(pluralStringResource(R.plurals.selected_count, selected.size, selected.size)) },
+                    actions = {
+                        IconButton(onClick = { selected = liveIds }) {
+                            Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.select_all))
+                        }
+                        IconButton(
+                            onClick = { onDeleteCards(selected); selected = emptySet() },
+                            enabled = !state.busy,
+                        ) {
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
+                        }
+                    },
+                )
+            } else TopAppBar(
                 title = { Text(stringResource(R.string.card_list_title)) },
                 actions = {
                     IconButton(onClick = { menuOpen = true }) {
@@ -108,7 +143,7 @@ fun CardListScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!selecting) ExtendedFloatingActionButton(
                 onClick = onAddCard,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.fab_add_card)) },
@@ -130,7 +165,7 @@ fun CardListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (state.showRandomOption) {
+                    if (state.showRandomOption && !selecting) {
                         item(key = "random_uid", contentType = "random") {
                             RandomUidRow(
                                 isActive = state.activeCardId == null,
@@ -144,7 +179,12 @@ fun CardListScreen(
                             card = card,
                             isActive = card.id == state.activeCardId,
                             enabled = !state.busy,
-                            onToggle = { onToggleEmulate(card) },
+                            selecting = selecting,
+                            isSelected = card.id in selected,
+                            onToggle = {
+                                if (selecting) selected = selected.toggled(card.id) else onToggleEmulate(card)
+                            },
+                            onLongPress = { selected = selected.toggled(card.id) },
                             onEdit = { onEditCard(card) },
                             onDelete = { onDeleteCard(card) },
                         )
@@ -155,33 +195,45 @@ fun CardListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun Set<String>.toggled(id: String) = if (id in this) this - id else this + id
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CardRow(
     card: NfcCard,
     isActive: Boolean,
     enabled: Boolean,
+    selecting: Boolean,
+    isSelected: Boolean,
     onToggle: () -> Unit,
+    onLongPress: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val accent = accentFor(card.colorIndex)
     Card(
-        onClick = onToggle,
-        enabled = enabled,
-        colors = if (isActive) {
-            CardDefaults.cardColors(
+        modifier = Modifier
+            .clip(CardDefaults.shape)
+            .combinedClickable(enabled = enabled, onClick = onToggle, onLongClick = onLongPress),
+        colors = when {
+            isSelected -> CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            isActive -> CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
-        } else {
-            CardDefaults.cardColors()
+            else -> CardDefaults.cardColors()
         },
     ) {
         ListItem(
             colors = cardListItemColors(),
-            leadingContent = { Avatar(accent, Icons.Outlined.CreditCard) },
+            leadingContent = {
+                if (isSelected) Avatar(MaterialTheme.colorScheme.primary, Icons.Filled.CheckCircle)
+                else Avatar(accent, Icons.Outlined.CreditCard)
+            },
             headlineContent = {
                 Text(card.name.ifBlank { formatUid(card.uidHex) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
@@ -192,7 +244,7 @@ private fun CardRow(
                 }
             },
             trailingContent = {
-                Box {
+                if (!selecting) Box {
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.card_options))
                     }
@@ -212,32 +264,33 @@ private fun CardRow(
     }
 }
 
+/** Chip-styled status label. Not interactive, so taps fall through to the card. */
 @Composable
 private fun StatusChip(isActive: Boolean) {
-    SuggestionChip(
-        onClick = {},
-        enabled = false,
-        label = {
-            Text(
-                stringResource(if (isActive) R.string.card_emulating else R.string.card_tap_to_emulate),
-            )
-        },
-        icon = {
+    val color = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else LocalContentColor.current
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = Color.Transparent,
+        contentColor = color,
+        border = BorderStroke(1.dp, color.copy(alpha = 0.4f)),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
             Icon(
                 if (isActive) Icons.Filled.Nfc else Icons.Filled.TouchApp,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
-        },
-        colors = if (isActive) {
-            SuggestionChipDefaults.suggestionChipColors(
-                disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                disabledIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(if (isActive) R.string.card_emulating else R.string.card_tap_to_emulate),
+                style = MaterialTheme.typography.labelLarge,
             )
-        } else {
-            SuggestionChipDefaults.suggestionChipColors()
-        },
-    )
+        }
+    }
 }
 
 @Composable

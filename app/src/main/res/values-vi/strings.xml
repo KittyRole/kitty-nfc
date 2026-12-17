@@ -131,4 +131,12 @@
     <string name="tile_already_added">Đã có trong Cài đặt nhanh</string>
     <string name="tile_add_manual">Hãy chỉnh sửa bảng Cài đặt nhanh và kéo nút Kitty NFC vào</string>
     <string name="card_unnamed">Thẻ chưa đặt tên</string>
+    <string name="select_all">Chọn tất cả</string>
+    <plurals name="selected_count">
+        <item quantity="one">Đã chọn %d</item>
+        <item quantity="other">Đã chọn %d</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="other">Đã xóa %d thẻ</item>
+    </plurals>
 </resources>

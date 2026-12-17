@@ -40,7 +40,7 @@ data class AppUiState(
 /** One-shot events the UI consumes (snackbars, undo). */
 sealed interface AppEvent {
     data class Message(val messageKey: MsgKey, val detail: String? = null) : AppEvent
-    data class CardDeleted(val card: NfcCard) : AppEvent
+    data class CardsDeleted(val cards: List<NfcCard>) : AppEvent
 }
 
 /** Stable keys the UI maps to localized strings. */
@@ -157,19 +157,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deleteCard(card: NfcCard) {
+    fun deleteCard(card: NfcCard) = deleteCards(setOf(card.id))
+
+    /** Delete every card whose id is in [ids]; the event carries them for undo. */
+    fun deleteCards(ids: Set<String>) {
+        val removed = uiState.value.cards.filter { it.id in ids }
+        if (removed.isEmpty()) return
         viewModelScope.launch {
-            if (uiState.value.activeCardId == card.id) {
+            if (uiState.value.activeCardId in ids) {
                 EmulationController.stop(getApplication())
             }
-            store.delete(card.id)
-            _events.emit(AppEvent.CardDeleted(card))
+            store.delete(ids)
+            _events.emit(AppEvent.CardsDeleted(removed))
         }
     }
 
-    fun restoreCard(card: NfcCard) {
+    fun restoreCards(cards: List<NfcCard>) {
         viewModelScope.launch {
-            store.upsert(card)
+            store.upsertAll(cards)
         }
     }
 

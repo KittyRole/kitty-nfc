@@ -165,4 +165,13 @@
     <string name="tile_already_added">Already in Quick Settings</string>
     <string name="tile_add_manual">Edit your Quick Settings panel and drag in the Kitty NFC button</string>
     <string name="card_unnamed">Unnamed card</string>
+    <string name="select_all">Select all</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="one">%d card deleted</item>
+        <item quantity="other">%d cards deleted</item>
+    </plurals>
 </resources>

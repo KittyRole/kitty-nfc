@@ -131,4 +131,12 @@
     <string name="tile_already_added">อยู่ในการตั้งค่าด่วนแล้ว</string>
     <string name="tile_add_manual">แก้ไขแผงการตั้งค่าด่วนแล้วลากปุ่ม Kitty NFC เข้าไป</string>
     <string name="card_unnamed">บัตรไม่มีชื่อ</string>
+    <string name="select_all">เลือกทั้งหมด</string>
+    <plurals name="selected_count">
+        <item quantity="one">เลือก %d รายการ</item>
+        <item quantity="other">เลือก %d รายการ</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="other">ลบบัตร %d ใบแล้ว</item>
+    </plurals>
 </resources>

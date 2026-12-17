@@ -131,4 +131,12 @@
     <string name="tile_already_added">已在快捷设置中</string>
     <string name="tile_add_manual">请编辑快捷设置面板，将 Kitty NFC 按钮拖入</string>
     <string name="card_unnamed">未命名卡片</string>
+    <string name="select_all">全选</string>
+    <plurals name="selected_count">
+        <item quantity="one">已选择 %d 项</item>
+        <item quantity="other">已选择 %d 项</item>
+    </plurals>
+    <plurals name="cards_deleted">
+        <item quantity="other">已删除 %d 张卡片</item>
+    </plurals>
 </resources>
