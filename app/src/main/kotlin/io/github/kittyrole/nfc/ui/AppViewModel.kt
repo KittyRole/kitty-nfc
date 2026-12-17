@@ -16,8 +16,6 @@ import io.github.kittyrole.nfc.nfc.EmulationController
 import io.github.kittyrole.nfc.nfc.SupportLevel
 import io.github.kittyrole.nfc.permission.GrantResult
 import io.github.kittyrole.nfc.permission.SecureSettingsPermission
-import androidx.glance.appwidget.updateAll
-import io.github.kittyrole.nfc.widget.KittyWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -156,7 +154,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             store.upsert(card)
             emit(MsgKey.CARD_SAVED)
-            refreshWidget()
         }
     }
 
@@ -167,19 +164,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             store.delete(card.id)
             _events.emit(AppEvent.CardDeleted(card))
-            refreshWidget()
         }
     }
 
     fun restoreCard(card: NfcCard) {
         viewModelScope.launch {
-            store.restore(card)
-            refreshWidget()
+            store.upsert(card)
         }
-    }
-
-    private suspend fun refreshWidget() {
-        runCatching { KittyWidget().updateAll(getApplication()) }
     }
 
     private suspend fun emit(key: MsgKey, detail: String? = null) =

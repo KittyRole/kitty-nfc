@@ -7,6 +7,7 @@ package io.github.kittyrole.nfc.ui
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import io.github.kittyrole.nfc.R
+import io.github.kittyrole.nfc.nfc.isHexDigit
 
 /** Accent colors a card can be tagged with. */
 val CardAccents: List<Color> = listOf(
@@ -41,8 +42,7 @@ fun MsgKey.takesDetail(): Boolean =
 
 /** Format a UID hex string with colon separators, e.g. "04A23F1C" -> "04:A2:3F:1C". */
 fun formatUid(hex: String): String {
-    val clean = hex.replace(Regex("[^0-9a-fA-F]"), "").uppercase()
-    return clean.chunked(2).joinToString(":")
+    return hex.cleanHex().chunked(2).joinToString(":")
 }
 
 /** Generate a random 4-byte UID formatted with colons. */
@@ -53,6 +53,8 @@ fun randomUid(): String {
 
 /** "04A23F1C" -> "••:••:••:1C": tells unnamed cards apart without revealing the UID. */
 fun maskUid(hex: String): String {
-    val bytes = hex.replace(Regex("[^0-9a-fA-F]"), "").uppercase().chunked(2)
+    val bytes = hex.cleanHex().chunked(2)
     return bytes.mapIndexed { i, b -> if (i == bytes.lastIndex) b else "••" }.joinToString(":")
 }
+
+private fun String.cleanHex(): String = filter { it.isHexDigit() }.uppercase()

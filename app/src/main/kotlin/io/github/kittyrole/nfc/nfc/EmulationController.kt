@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.emulationDataStore: DataStore<Preferences> by preferencesDataStore("emulation")
@@ -42,7 +43,7 @@ object EmulationController {
 
     /** The id of the card currently being emulated, or null. */
     fun activeCardId(context: Context): Flow<String?> =
-        context.applicationContext.emulationDataStore.data.map { it[ACTIVE_CARD_ID] }
+        context.applicationContext.emulationDataStore.data.map { it[ACTIVE_CARD_ID] }.distinctUntilChanged()
 
     /** Serializes NFC controller access between the app, widget and tile. */
     private val mutex = Mutex()
@@ -54,24 +55,14 @@ object EmulationController {
      * The new active id is written *before* the slow NFC work so open widgets and
      * the app update instantly; it is rolled back if the controller refuses.
      */
-    suspend fun toggle(context: Context, card: NfcCard): EmulateResult = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            val app = context.applicationContext
-            val current = activeCardId(app).first()
-            val emu = emulator(app)
-            if (current == card.id) {
-                writeActive(app, null)
-                emu.stop()
-                refreshSurfaces(app)
-                EmulateResult.Success
-            } else {
-                writeActive(app, card.id)
-                if (current != null) emu.stop()
-                val result = emu.start(card.uidHex)
-                if (result !is EmulateResult.Success) writeActive(app, null)
-                refreshSurfaces(app)
-                result
-            }
+    suspend fun toggle(context: Context, card: NfcCard): EmulateResult = locked(context) { app, emu ->
+        val current = activeCardId(app).first()
+        if (current == card.id) {
+            writeActive(app, null)
+            emu.stop()
+            EmulateResult.Success
+        } else {
+            activate(app, emu, current, card.id, card.uidHex)
         }
     }
 
@@ -79,28 +70,39 @@ object EmulationController {
     const val ADB_ID = "adb"
 
     /** Emulate a raw [uidHex] (from ADB), replacing whatever is active. */
-    suspend fun startUid(context: Context, uidHex: String): EmulateResult = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            val app = context.applicationContext
-            val emu = emulator(app)
-            if (activeCardId(app).first() != null) emu.stop()
-            writeActive(app, ADB_ID)
-            val result = emu.start(uidHex)
-            if (result !is EmulateResult.Success) writeActive(app, null)
-            refreshSurfaces(app)
-            result
-        }
+    suspend fun startUid(context: Context, uidHex: String): EmulateResult = locked(context) { app, emu ->
+        activate(app, emu, activeCardId(app).first(), ADB_ID, uidHex)
     }
 
     /** Stop any active emulation, so the phone falls back to its own random UID. */
-    suspend fun stop(context: Context): EmulateResult = mutex.withLock {
+    suspend fun stop(context: Context): EmulateResult = locked(context) { app, emu ->
+        writeActive(app, null)
+        emu.stop()
+    }
+
+    /** Runs [block] under the controller lock on IO, then refreshes the widget and tile. */
+    private suspend fun locked(
+        context: Context,
+        block: suspend (Context, NfcUidEmulator) -> EmulateResult,
+    ): EmulateResult = mutex.withLock {
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
-            writeActive(app, null)
-            val result = emulator(app).stop()
-            refreshSurfaces(app)
-            result
+            block(app, emulator(app)).also { refreshSurfaces(app) }
         }
+    }
+
+    /**
+     * Records [id] as active before the slow NFC work (so surfaces update at once),
+     * stops any [current] emulation, starts [uidHex], and rolls back on failure.
+     */
+    private suspend fun activate(
+        app: Context, emu: NfcUidEmulator, current: String?, id: String, uidHex: String,
+    ): EmulateResult {
+        writeActive(app, id)
+        if (current != null) emu.stop()
+        val result = emu.start(uidHex)
+        if (result !is EmulateResult.Success) writeActive(app, null)
+        return result
     }
 
     private suspend fun writeActive(context: Context, id: String?) {

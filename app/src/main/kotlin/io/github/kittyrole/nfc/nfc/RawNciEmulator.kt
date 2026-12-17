@@ -10,6 +10,7 @@ package io.github.kittyrole.nfc.nfc
 import android.content.Context
 import android.nfc.NfcAdapter
 import android.util.Log
+import java.util.concurrent.CountDownLatch
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
@@ -98,7 +99,7 @@ class RawNciEmulator(private val context: Context) {
             PollingControl.pause(nfc)
             try {
                 val restored = snapHex != null &&
-                    transport.sendCommand(CORE_SET_CONFIG, snapHex.fromHex())
+                    transport.sendCommand(CORE_SET_CONFIG, snapHex.hexToBytes())
                 // Always clear NFCC_CONFIG_CONTROL and fall back to a zero-length
                 // NFCID1, which makes the controller generate a random UID again.
                 val reset = buildSetConfig(
@@ -146,7 +147,7 @@ class RawNciEmulator(private val context: Context) {
         /** Send a CORE command and wait briefly for a matching response. */
         fun sendCommand(oid: Int, payload: ByteArray): Boolean {
             val response = AtomicReference<ByteArray?>()
-            val latch = java.util.concurrent.CountDownLatch(1)
+            val latch = CountDownLatch(1)
             val callback = makeCallback(oid, response, latch)
             return try {
                 registerMethod.invoke(nfc, executor, callback)
@@ -167,7 +168,7 @@ class RawNciEmulator(private val context: Context) {
         /** Issue CORE_GET_CONFIG for [ids]; return the raw response payload. */
         fun getConfig(ids: IntArray): ByteArray? {
             val response = AtomicReference<ByteArray?>()
-            val latch = java.util.concurrent.CountDownLatch(1)
+            val latch = CountDownLatch(1)
             val callback = makeCallback(CORE_GET_CONFIG, response, latch)
             return try {
                 val payload = byteArrayOf(ids.size.toByte()) + ids.map { it.toByte() }.toByteArray()
@@ -186,7 +187,7 @@ class RawNciEmulator(private val context: Context) {
         private fun makeCallback(
             wantOid: Int,
             sink: AtomicReference<ByteArray?>,
-            latch: java.util.concurrent.CountDownLatch,
+            latch: CountDownLatch,
         ): Any = Proxy.newProxyInstance(
             callbackClass.classLoader, arrayOf(callbackClass),
         ) { proxy, method, args ->
@@ -253,8 +254,3 @@ class RawNciEmulator(private val context: Context) {
         }
     }
 }
-
-private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
-
-private fun String.fromHex(): ByteArray =
-    ByteArray(length / 2) { substring(it * 2, it * 2 + 2).toInt(16).toByte() }

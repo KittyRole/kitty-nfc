@@ -9,7 +9,7 @@
 package io.github.kittyrole.nfc.nfc
 
 import android.content.Context
-import android.content.pm.PackageManager
+import io.github.kittyrole.nfc.permission.SecureSettingsPermission
 import android.nfc.NfcAdapter
 import android.util.Log
 import java.lang.reflect.Method
@@ -44,44 +44,31 @@ sealed interface EmulateResult {
  */
 class NfcUidEmulator(private val appContext: Context) {
 
-    @Volatile
-    var activeUidHex: String? = null
-        private set
-
-    val isEmulating: Boolean get() = activeUidHex != null
-
     private val adapter: NfcAdapter? get() = NfcAdapter.getDefaultAdapter(appContext)
-
-    fun hasSecurePermission(): Boolean =
-        appContext.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
-            PackageManager.PERMISSION_GRANTED
 
     /** Start presenting [uidHex] (hex, e.g. "04:A2:3F:1C") to readers. */
     fun start(uidHex: String): EmulateResult {
         val uid = parseUid(uidHex) ?: return EmulateResult.Failure("invalid_uid")
         val nfc = adapter ?: return EmulateResult.Failure("no_nfc")
         if (!nfc.isEnabled) return EmulateResult.NfcDisabled
-        if (!hasSecurePermission()) return EmulateResult.Failure("no_permission")
+        if (!SecureSettingsPermission.isGranted(appContext)) return EmulateResult.Failure("no_permission")
 
         val profile = DeviceCatalog.profileForThisDevice()
 
         // Route 1: OEM extension (preferred).
         when (val r = oemEmulate(nfc, enabled = true, uid = uid, profile = profile)) {
-            is EmulateResult.Success -> { activeUidHex = uidHex; return r }
+            is EmulateResult.Success -> return r
             is EmulateResult.NfcDisabled -> return r
             is EmulateResult.Failure -> Log.i(TAG, "OEM path unavailable: ${r.reason}; trying vendor NCI")
         }
 
         // Route 2: vendor-NCI fallback.
-        return when (val r = rawNci.start(nfc, uid, profile)) {
-            is EmulateResult.Success -> { activeUidHex = uidHex; r }
-            else -> r
-        }
+        return rawNci.start(nfc, uid, profile)
     }
 
     /** Stop emulation and restore the controller to its original state. */
     fun stop(): EmulateResult {
-        val nfc = adapter ?: run { activeUidHex = null; return EmulateResult.Success }
+        val nfc = adapter ?: return EmulateResult.Success
         var ok = true
         // Tear down whichever route may be active; ignore individual failures.
         if (oemEmulate(nfc, enabled = false, uid = ByteArray(0), profile = DeviceCatalog.CTS_TYPE4A)
@@ -90,7 +77,6 @@ class NfcUidEmulator(private val appContext: Context) {
         } else {
             rawNci.stop(nfc)
         }
-        activeUidHex = null
         return if (ok) EmulateResult.Success else EmulateResult.Failure("stop_failed")
     }
 
@@ -150,12 +136,10 @@ class NfcUidEmulator(private val appContext: Context) {
          * or space separators and is case-insensitive. Returns null if invalid.
          */
         fun parseUid(input: String): ByteArray? {
-            val clean = input.trim().replace(Regex("[\\s:\\-]"), "")
+            val clean = input.filterNot { it.isWhitespace() || it == ':' || it == '-' }
             if (clean.isEmpty() || clean.length % 2 != 0) return null
-            if (!clean.matches(Regex("[0-9a-fA-F]+"))) return null
-            val bytes = ByteArray(clean.length / 2) {
-                clean.substring(it * 2, it * 2 + 2).toInt(16).toByte()
-            }
+            if (!clean.all { it.isHexDigit() }) return null
+            val bytes = clean.hexToBytes()
             return if (bytes.size in intArrayOf(4, 7, 10)) bytes else null
         }
 
@@ -174,3 +158,11 @@ class NfcUidEmulator(private val appContext: Context) {
             }
     }
 }
+
+internal fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
+/** Hex string (no separators) to bytes. */
+internal fun String.hexToBytes(): ByteArray =
+    ByteArray(length / 2) { substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }

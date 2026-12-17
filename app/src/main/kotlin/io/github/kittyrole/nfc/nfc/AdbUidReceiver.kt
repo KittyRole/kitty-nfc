@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  */
 class AdbUidReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val uid = intent.getStringExtra("uid")?.replace(Regex("[\\s:-]"), "")?.uppercase().orEmpty()
+        val uid = intent.getStringExtra("uid")?.trim().orEmpty()
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

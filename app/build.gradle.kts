@@ -15,6 +15,17 @@ fun prop(key: String, env: String? = null): String? =
     ?: env?.let { System.getenv(it) }
     ?: localProps.getProperty(key)
 
+/** "1.2.3" (or "1.2.3-rc1") -> 10203; each part must be 0-99. */
+fun versionCodeOf(name: String): Int {
+  val parts = name.substringBefore('-').split('.').map {
+    it.toIntOrNull()?.takeIf { n -> n in 0..99 }
+      ?: throw GradleException("versionName $name is not MAJOR.MINOR.PATCH with parts 0-99")
+  }
+  require(parts.size in 1..3) { "versionName $name is not MAJOR.MINOR.PATCH" }
+  val (ma, mi, pa) = parts + List(3 - parts.size) { 0 }
+  return maxOf(1, ma * 10000 + mi * 100 + pa)
+}
+
 android {
   namespace = "io.github.kittyrole.nfc"
   compileSdk = 36
@@ -22,9 +33,9 @@ android {
     applicationId = "io.github.kittyrole.nfc"
     minSdk = 31
     targetSdk = 36
-    // CI passes -PversionName=1.2.3 -PversionCode=N from the git tag.
-    versionCode = prop("versionCode")?.toInt() ?: 1
+    // CI passes -PversionName=1.2.3 from the git tag; versionCode is derived from it.
     versionName = prop("versionName") ?: "1.0"
+    versionCode = prop("versionCode")?.toInt() ?: versionCodeOf(versionName!!)
   }
 
   signingConfigs {
