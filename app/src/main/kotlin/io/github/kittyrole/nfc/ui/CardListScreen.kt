@@ -37,6 +37,11 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -174,53 +179,36 @@ private fun CardRow(
             CardDefaults.cardColors()
         },
     ) {
-        Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(color = accent, shape = CircleShape, modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Outlined.CreditCard,
-                        contentDescription = null,
-                        tint = Color.White,
-                    )
+        ListItem(
+            colors = cardListItemColors(),
+            leadingContent = { Avatar(accent, Icons.Outlined.CreditCard) },
+            headlineContent = {
+                Text(card.name.ifBlank { formatUid(card.uidHex) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            supportingContent = {
+                Column {
+                    Text(formatUid(card.uidHex), fontFamily = FontFamily.Monospace)
+                    StatusChip(isActive)
                 }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    card.name.ifBlank { formatUid(card.uidHex) },
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    formatUid(card.uidHex),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                StatusChip(isActive)
-            }
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.card_options))
+            },
+            trailingContent = {
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.card_options))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_edit)) },
+                            onClick = { menuOpen = false; onEdit() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete)) },
+                            onClick = { menuOpen = false; onDelete() },
+                        )
+                    }
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_edit)) },
-                        onClick = { menuOpen = false; onEdit() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = { menuOpen = false; onDelete() },
-                    )
-                }
-            }
-        }
+            },
+        )
     }
 }
 
@@ -301,26 +289,33 @@ private fun RandomUidRow(isActive: Boolean, enabled: Boolean, onClick: () -> Uni
             CardDefaults.outlinedCardColors()
         },
     ) {
-        Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(color = MaterialTheme.colorScheme.outline, shape = CircleShape, modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White)
-                }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.random_uid), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.random_uid_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (isActive) Icon(Icons.Filled.Check, contentDescription = null)
-        }
+        ListItem(
+            colors = cardListItemColors(),
+            leadingContent = { Avatar(MaterialTheme.colorScheme.outline, Icons.Filled.Shuffle) },
+            headlineContent = { Text(stringResource(R.string.random_uid)) },
+            supportingContent = { Text(stringResource(R.string.random_uid_desc)) },
+            trailingContent = { if (isActive) Icon(Icons.Filled.Check, contentDescription = null) },
+        )
+    }
+}
+
+/** ListItem colors that inherit the enclosing Card's content color. */
+@Composable
+internal fun cardListItemColors(): ListItemColors {
+    val c = LocalContentColor.current
+    return ListItemDefaults.colors(
+        containerColor = Color.Transparent,
+        headlineColor = c,
+        supportingColor = c.copy(alpha = 0.8f),
+        leadingIconColor = c,
+        trailingIconColor = c,
+    )
+}
+
+/** Accent circle with a white icon, used as a ListItem leading avatar. */
+@Composable
+internal fun Avatar(color: Color, icon: ImageVector) {
+    Surface(color = color, shape = CircleShape, modifier = Modifier.size(44.dp)) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = Color.White) }
     }
 }

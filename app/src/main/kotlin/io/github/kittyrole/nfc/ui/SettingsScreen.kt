@@ -4,6 +4,11 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.semantics.Role
+import io.github.kittyrole.nfc.widget.KittyWidget
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -92,7 +97,8 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
             if (ok) { appLock = enable; AppSettings.setAppLock(context, enable) }
         }
     }
-    fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+    val snackbar = remember { SnackbarHostState() }
+    fun toast(text: String) { scope.launch { snackbar.showSnackbar(text) } }
 
     // Export: ask for an optional password first, then pick the destination file.
     var showExportPassword by remember { mutableStateOf(false) }
@@ -184,6 +190,7 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.menu_settings)) },
@@ -210,13 +217,7 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                     scope.launch {
                         val mgr = GlanceAppWidgetManager(context)
                         val ok = mgr.requestPinGlanceAppWidget(KittyWidgetReceiver::class.java)
-                        if (!ok) {
-                            android.widget.Toast.makeText(
-                                context,
-                                context.getString(R.string.widget_pin_unsupported),
-                                android.widget.Toast.LENGTH_SHORT,
-                            ).show()
-                        }
+                        if (!ok) toast(res.getString(R.string.widget_pin_unsupported))
                     }
                 },
             )
@@ -224,21 +225,16 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 leadingContent = { Icon(Icons.Filled.Nfc, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_add_tile)) },
                 supportingContent = { Text(stringResource(R.string.settings_add_tile_desc)) },
-                modifier = Modifier.clickable { requestAddTile(context) },
+                modifier = Modifier.clickable { requestAddTile(context) { toast(res.getString(it)) } },
             )
             ListItem(
                 leadingContent = { Icon(Icons.Filled.Shuffle, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_show_random)) },
                 supportingContent = { Text(stringResource(R.string.settings_show_random_desc)) },
-                trailingContent = {
-                    Switch(checked = showRandom, onCheckedChange = {
-                        showRandom = it
-                        AppSettings.setShowRandomOption(context, it)
-                    })
-                },
-                modifier = Modifier.clickable {
-                    showRandom = !showRandom
-                    AppSettings.setShowRandomOption(context, showRandom)
+                trailingContent = { Switch(checked = showRandom, onCheckedChange = null) },
+                modifier = Modifier.toggleable(value = showRandom, role = Role.Switch) {
+                    showRandom = it
+                    AppSettings.setShowRandomOption(context, it)
                 },
             )
             ListItem(
@@ -247,10 +243,8 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 supportingContent = {
                     Text(stringResource(if (lockAvailable) R.string.settings_app_lock_desc else R.string.settings_app_lock_unavailable))
                 },
-                trailingContent = {
-                    Switch(checked = appLock, enabled = lockAvailable, onCheckedChange = { setAppLock(it) })
-                },
-                modifier = Modifier.clickable(enabled = lockAvailable) { setAppLock(!appLock) },
+                trailingContent = { Switch(checked = appLock, enabled = lockAvailable, onCheckedChange = null) },
+                modifier = Modifier.toggleable(value = appLock, enabled = lockAvailable, role = Role.Switch) { setAppLock(it) },
             )
             ListItem(
                 leadingContent = { Icon(Icons.Filled.FileUpload, contentDescription = null) },
@@ -270,15 +264,10 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 leadingContent = { Icon(Icons.Filled.Update, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_auto_update)) },
                 supportingContent = { Text(stringResource(R.string.settings_auto_update_desc)) },
-                trailingContent = {
-                    Switch(checked = autoUpdate, onCheckedChange = {
-                        autoUpdate = it
-                        UpdateChecker.setAutoEnabled(context, it)
-                    })
-                },
-                modifier = Modifier.clickable {
-                    autoUpdate = !autoUpdate
-                    UpdateChecker.setAutoEnabled(context, autoUpdate)
+                trailingContent = { Switch(checked = autoUpdate, onCheckedChange = null) },
+                modifier = Modifier.toggleable(value = autoUpdate, role = Role.Switch) {
+                    autoUpdate = it
+                    UpdateChecker.setAutoEnabled(context, it)
                 },
             )
             ListItem(
@@ -295,12 +284,8 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                         checking = false
                         when (result) {
                             is UpdateResult.Available -> onUpdateFound(result.info)
-                            UpdateResult.UpToDate -> android.widget.Toast.makeText(
-                                context, R.string.update_latest, android.widget.Toast.LENGTH_SHORT,
-                            ).show()
-                            UpdateResult.Failed -> android.widget.Toast.makeText(
-                                context, R.string.update_failed, android.widget.Toast.LENGTH_SHORT,
-                            ).show()
+                            UpdateResult.UpToDate -> toast(res.getString(R.string.update_latest))
+                            UpdateResult.Failed -> toast(res.getString(R.string.update_failed))
                         }
                     }
                 },
@@ -316,7 +301,7 @@ fun SettingsScreen(onBack: () -> Unit, onUpdateFound: (UpdateInfo) -> Unit) {
                 showLanguageDialog = false
                 AppLocale.apply(option)
                 // Re-render the widget in the new language.
-                scope.launch { runCatching { io.github.kittyrole.nfc.widget.KittyWidget().updateAll(context.applicationContext) } }
+                scope.launch { runCatching { KittyWidget().updateAll(context.applicationContext) } }
             },
             onDismiss = { showLanguageDialog = false },
         )
@@ -392,22 +377,16 @@ private fun LanguageDialog(
         text = {
             Column {
                 AppLocale.Option.entries.forEach { option ->
-                    Column(
+                    androidx.compose.foundation.layout.Row(
                         Modifier
                             .fillMaxWidth()
-                            .selectable(
-                                selected = option == current,
-                                onClick = { onSelect(option) },
-                            )
+                            .selectable(selected = option == current, role = Role.RadioButton) { onSelect(option) }
                             .padding(vertical = 4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        androidx.compose.foundation.layout.Row(
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = option == current, onClick = { onSelect(option) })
-                            Spacer(Modifier.width(8.dp))
-                            Text(option.label(), style = MaterialTheme.typography.bodyLarge)
-                        }
+                        RadioButton(selected = option == current, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(option.label(), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -423,8 +402,7 @@ private fun AppLocale.Option.label(): String =
     if (this == AppLocale.Option.SYSTEM) stringResource(R.string.language_system) else nativeName
 
 /** Ask the system to add the Quick Settings tile (Android 13+); otherwise explain how. */
-private fun requestAddTile(context: android.content.Context) {
-    fun toast(res: Int) = android.widget.Toast.makeText(context, res, android.widget.Toast.LENGTH_LONG).show()
+private fun requestAddTile(context: android.content.Context, toast: (Int) -> Unit) {
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         toast(R.string.tile_add_manual)
         return
