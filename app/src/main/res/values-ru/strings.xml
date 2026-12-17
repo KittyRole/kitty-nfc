@@ -130,4 +130,5 @@
     <string name="settings_add_tile_desc">Добавить кнопку NFC в панель быстрых настроек</string>
     <string name="tile_already_added">Уже в быстрых настройках</string>
     <string name="tile_add_manual">Откройте редактирование быстрых настроек и перетащите кнопку Kitty NFC</string>
+    <string name="card_unnamed">Карта без названия</string>
 </resources>

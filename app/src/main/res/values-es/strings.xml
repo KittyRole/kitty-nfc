@@ -130,4 +130,5 @@
     <string name="settings_add_tile_desc">Añade el botón NFC al panel de Ajustes rápidos</string>
     <string name="tile_already_added">Ya está en Ajustes rápidos</string>
     <string name="tile_add_manual">Edita el panel de Ajustes rápidos y arrastra el botón Kitty NFC</string>
+    <string name="card_unnamed">Tarjeta sin nombre</string>
 </resources>

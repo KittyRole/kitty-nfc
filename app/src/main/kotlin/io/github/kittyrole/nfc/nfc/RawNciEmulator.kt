@@ -31,7 +31,10 @@ private const val LA_SEL_INFO = 0x32
 private const val LA_NFCID1 = 0x33
 
 private const val PREFS = "raw_nci_state"
-private const val KEY_SNAPSHOT = "original_configuration"
+// v2 stores SET_CONFIG-ready params (count + TLVs). The old key held the raw
+// GET_CONFIG response, whose leading status byte made the restore a no-op.
+private const val KEY_SNAPSHOT = "original_configuration_v2"
+private const val KEY_SNAPSHOT_LEGACY = "original_configuration"
 
 /**
  * Best-effort vendor-NCI route. Writes the listen-mode-A parameters (notably
@@ -53,8 +56,15 @@ class RawNciEmulator(private val context: Context) {
             val ids = intArrayOf(
                 LA_BIT_FRAME_SDD, LA_PLATFORM_CONFIG, LA_SEL_INFO, LA_NFCID1,
             )
-            val snapshot = transport.getConfig(ids)
-            if (snapshot != null) prefs.edit().putString(KEY_SNAPSHOT, snapshot.toHex()).apply()
+            // Only the first start captures it: when switching cards the controller
+            // already holds an emulated UID, which must not become the "original".
+            if (!prefs.contains(KEY_SNAPSHOT)) {
+                // GET_CONFIG response = [status, count, TLVs...]; keep count + TLVs.
+                val snapshot = transport.getConfig(ids)
+                if (snapshot != null && snapshot.size >= 2 && snapshot[0].toInt() == 0x00) {
+                    prefs.edit().putString(KEY_SNAPSHOT, snapshot.copyOfRange(1, snapshot.size).toHex()).apply()
+                }
+            }
 
             // Pause RF discovery while we reconfigure, if the OEM extension allows.
             PollingControl.pause(nfc)
@@ -84,22 +94,22 @@ class RawNciEmulator(private val context: Context) {
         return try {
             val transport = Transport.create(nfc) ?: return EmulateResult.Success
             val snapHex = prefs.getString(KEY_SNAPSHOT, null)
+            Log.i(TAG, "stop: snapshot=${snapHex ?: "none"}")
             PollingControl.pause(nfc)
             try {
-                if (snapHex != null) {
-                    // Restore captured parameters verbatim.
+                val restored = snapHex != null &&
                     transport.sendCommand(CORE_SET_CONFIG, snapHex.fromHex())
-                    prefs.edit().remove(KEY_SNAPSHOT).apply()
-                } else {
-                    // No snapshot: clear the UID and reset control to defaults.
-                    val reset = buildSetConfig(
-                        listOf(
-                            byteArrayOf(NFCC_CONFIG_CONTROL.toByte(), 0x01, 0x00),
-                            tlv(LA_NFCID1, ByteArray(4)),
-                        ),
-                    )
-                    transport.sendCommand(CORE_SET_CONFIG, reset)
-                }
+                // Always clear NFCC_CONFIG_CONTROL and fall back to a zero-length
+                // NFCID1, which makes the controller generate a random UID again.
+                val reset = buildSetConfig(
+                    buildList {
+                        add(byteArrayOf(NFCC_CONFIG_CONTROL.toByte(), 0x01, 0x00))
+                        if (!restored) add(tlv(LA_NFCID1, ByteArray(0)))
+                    },
+                )
+                val ok = transport.sendCommand(CORE_SET_CONFIG, reset)
+                prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_SNAPSHOT_LEGACY).apply()
+                if (!ok && !restored) return EmulateResult.Failure("reset_failed")
             } finally {
                 PollingControl.resume(nfc)
             }
@@ -144,6 +154,7 @@ class RawNciEmulator(private val context: Context) {
                 latch.await(4, TimeUnit.SECONDS)
                 // Response byte 0 is the NCI status (0x00 == OK) when present.
                 val r = response.get()
+                Log.i(TAG, "cmd oid=$oid sent=${payload.toHex()} resp=${r?.toHex() ?: "timeout"}")
                 r == null || r.isEmpty() || r[0].toInt() == 0x00
             } catch (t: Throwable) {
                 Log.w(TAG, "sendCommand($oid) failed", t)
@@ -163,7 +174,7 @@ class RawNciEmulator(private val context: Context) {
                 registerMethod.invoke(nfc, executor, callback)
                 sendMethod.invoke(nfc, MT_COMMAND, CORE_GROUP, CORE_GET_CONFIG, payload)
                 latch.await(4, TimeUnit.SECONDS)
-                response.get()
+                response.get().also { Log.i(TAG, "getConfig resp=${it?.toHex() ?: "timeout"}") }
             } catch (t: Throwable) {
                 Log.w(TAG, "getConfig failed", t)
                 null

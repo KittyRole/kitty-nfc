@@ -130,4 +130,5 @@
     <string name="settings_add_tile_desc">เพิ่มปุ่ม NFC ลงในแผงการตั้งค่าด่วน</string>
     <string name="tile_already_added">อยู่ในการตั้งค่าด่วนแล้ว</string>
     <string name="tile_add_manual">แก้ไขแผงการตั้งค่าด่วนแล้วลากปุ่ม Kitty NFC เข้าไป</string>
+    <string name="card_unnamed">บัตรไม่มีชื่อ</string>
 </resources>

@@ -5,6 +5,30 @@
 package io.github.kittyrole.nfc.tile
 
 import android.content.Intent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -49,7 +73,6 @@ import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulateResult
 import io.github.kittyrole.nfc.nfc.EmulationController
 import io.github.kittyrole.nfc.ui.accentFor
-import io.github.kittyrole.nfc.ui.maskUid
 import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +83,7 @@ class CardPickerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val store = CardStore(this)
         setContent {
             KittyNFCUIDTheme {
@@ -88,107 +112,141 @@ class CardPickerActivity : AppCompatActivity() {
                     }
                 }
 
-                AlertDialog(
-                    onDismissRequest = ::finish,
-                    title = { Text(stringResource(R.string.picker_title)) },
-                    text = {
-                        if (cards.isEmpty()) {
-                            Text(stringResource(R.string.picker_empty))
-                        } else {
-                            Box {
-                                LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                                    if (showRandom) item(key = "random_uid") {
-                                        RandomPickerRow(activeId == null, enabled = !busy && activeId != null) {
-                                            busy = true
-                                            scope.launch {
-                                                EmulationController.stop(applicationContext)
-                                                Toast.makeText(applicationContext, R.string.msg_emulation_stopped, Toast.LENGTH_SHORT).show()
-                                                finish()
-                                            }
-                                        }
-                                    }
-                                    items(cards, key = { it.id }) { card ->
-                                        PickerRow(card, card.id == activeId, enabled = !busy) { toggle(card) }
-                                    }
-                                }
-                                if (busy) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                            }
+                PickerScreen(
+                    cards = cards,
+                    activeId = activeId,
+                    showRandom = showRandom,
+                    busy = busy,
+                    onToggle = ::toggle,
+                    onRandom = {
+                        busy = true
+                        scope.launch {
+                            EmulationController.stop(applicationContext)
+                            Toast.makeText(applicationContext, R.string.msg_emulation_stopped, Toast.LENGTH_SHORT).show()
+                            finish()
                         }
                     },
-                    confirmButton = {
-                        if (cards.isEmpty()) {
-                            TextButton(onClick = {
-                                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                finish()
-                            }) { Text(stringResource(R.string.picker_open_app)) }
-                        } else if (activeId != null && !showRandom) {
-                            TextButton(enabled = !busy, onClick = {
-                                busy = true
-                                scope.launch {
-                                    EmulationController.stop(applicationContext)
-                                    finish()
-                                }
-                            }) { Text(stringResource(R.string.picker_stop)) }
-                        }
+                    onOpenApp = {
+                        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        finish()
                     },
-                    dismissButton = {
-                        TextButton(onClick = ::finish) { Text(stringResource(R.string.action_cancel)) }
-                    },
+                    onDismiss = ::finish,
                 )
             }
         }
     }
 }
 
-@androidx.compose.runtime.Composable
-private fun PickerRow(card: NfcCard, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+/**
+ * Bottom sheet over the shade: wraps to the number of cards, opens at half
+ * height when the list is long, and drags up to full screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickerScreen(
+    cards: List<NfcCard>,
+    activeId: String?,
+    showRandom: Boolean,
+    busy: Boolean,
+    onToggle: (NfcCard) -> Unit,
+    onRandom: () -> Unit,
+    onOpenApp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (active) colors.primaryContainer else colors.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(accentFor(card.colorIndex)))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(card.name.ifBlank { maskUid(card.uidHex) }, fontWeight = FontWeight.Medium, maxLines = 1)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text(
+                stringResource(R.string.picker_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            if (cards.isEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text(stringResource(R.string.picker_empty))
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onOpenApp) { Text(stringResource(R.string.picker_open_app)) }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (showRandom) item(key = "random_uid") {
+                        PickerCard(
+                            title = stringResource(R.string.random_uid),
+                            subtitle = stringResource(R.string.random_uid_desc),
+                            accent = colors.outline,
+                            icon = Icons.Filled.Shuffle,
+                            active = activeId == null,
+                            enabled = !busy && activeId != null,
+                            onClick = onRandom,
+                        )
+                    }
+                    items(cards, key = { it.id }) { card ->
+                        PickerCard(
+                            title = card.name.ifBlank { stringResource(R.string.card_unnamed) },
+                            subtitle = card.note.takeIf { it.isNotBlank() },
+                            accent = accentFor(card.colorIndex),
+                            icon = Icons.Outlined.CreditCard,
+                            active = card.id == activeId,
+                            enabled = !busy,
+                            onClick = { onToggle(card) },
+                        )
+                    }
+                }
+            }
         }
-        Text(
-            stringResource(if (active) R.string.state_on else R.string.state_off),
-            fontWeight = FontWeight.Bold,
-            color = if (active) colors.primary else colors.onSurfaceVariant,
-        )
+        if (busy) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
     }
 }
 
-@androidx.compose.runtime.Composable
-private fun RandomPickerRow(active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+@Composable
+private fun PickerCard(
+    title: String,
+    subtitle: String?,
+    accent: Color,
+    icon: ImageVector,
+    active: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (active) colors.secondaryContainer else colors.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Card(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        colors = if (active) {
+            CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)
+        } else {
+            CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
+        },
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(colors.outline))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.random_uid), fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(stringResource(R.string.random_uid_desc), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Row(Modifier.padding(20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = accent, shape = CircleShape, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = Color.White) }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                subtitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(
+                stringResource(if (active) R.string.state_on else R.string.state_off),
+                fontWeight = FontWeight.Bold,
+                color = if (active) colors.primary else colors.onSurfaceVariant,
+            )
         }
-        Text(
-            stringResource(if (active) R.string.state_on else R.string.state_off),
-            fontWeight = FontWeight.Bold,
-            color = if (active) colors.primary else colors.onSurfaceVariant,
-        )
     }
 }
