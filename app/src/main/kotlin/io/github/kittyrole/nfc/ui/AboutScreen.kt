@@ -4,6 +4,8 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,7 +109,11 @@ fun AboutScreen(onBack: () -> Unit) {
 @Composable
 private fun Section(titleRes: Int, content: @Composable () -> Unit) {
     Spacer(Modifier.height(24.dp))
-    Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(titleRes),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+    )
     Spacer(Modifier.height(8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
 }

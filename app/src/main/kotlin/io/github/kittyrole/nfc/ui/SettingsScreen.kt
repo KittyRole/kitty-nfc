@@ -4,6 +4,8 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -68,6 +70,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import android.content.Context
+import android.os.Build
+import android.app.StatusBarManager
+import android.content.ComponentName
+import io.github.kittyrole.nfc.tile.CardTileService
+import android.graphics.drawable.Icon as SystemIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,14 +88,14 @@ fun SettingsScreen(onBack: () -> Unit) {
     var current by remember { mutableStateOf(AppLocale.current()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val res = androidx.compose.ui.platform.LocalResources.current
+    val res = LocalResources.current
     val store = remember { CardStore(context) }
     var showRandom by remember { mutableStateOf(AppSettings.showRandomOption(context)) }
     var appLock by remember { mutableStateOf(AppSettings.appLock(context)) }
     val lockAvailable = remember { AppLock.isAvailable(context) }
     fun setAppLock(enable: Boolean) {
         // Confirm with a successful unlock either way, so nobody else can flip it.
-        val activity = context as? androidx.fragment.app.FragmentActivity ?: return
+        val activity = context as? FragmentActivity ?: return
         AppLock.authenticate(activity) { ok ->
             if (ok) { appLock = enable; AppSettings.setAppLock(context, enable) }
         }
@@ -336,14 +348,14 @@ private fun LanguageDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_language)) },
         text = {
-            Column {
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                 AppLocale.Option.entries.forEach { option ->
-                    androidx.compose.foundation.layout.Row(
+                    Row(
                         Modifier
                             .fillMaxWidth()
                             .selectable(selected = option == current, role = Role.RadioButton) { onSelect(option) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = option == current, onClick = null)
                         Spacer(Modifier.width(8.dp))
@@ -363,22 +375,22 @@ private fun AppLocale.Option.label(): String =
     if (this == AppLocale.Option.SYSTEM) stringResource(R.string.language_system) else nativeName
 
 /** Ask the system to add the Quick Settings tile (Android 13+); otherwise explain how. */
-private fun requestAddTile(context: android.content.Context, toast: (Int) -> Unit) {
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+private fun requestAddTile(context: Context, toast: (Int) -> Unit) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         toast(R.string.tile_add_manual)
         return
     }
-    val sbm = context.getSystemService(android.app.StatusBarManager::class.java)
+    val sbm = context.getSystemService(StatusBarManager::class.java)
     sbm.requestAddTileService(
-        android.content.ComponentName(context, io.github.kittyrole.nfc.tile.CardTileService::class.java),
+        ComponentName(context, CardTileService::class.java),
         context.getString(R.string.tile_label),
-        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_nfc),
+        SystemIcon.createWithResource(context, R.drawable.ic_tile_nfc),
         context.mainExecutor,
     ) { result ->
         when (result) {
-            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> toast(R.string.tile_already_added)
-            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
-            android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> toast(R.string.tile_already_added)
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
             else -> toast(R.string.tile_add_manual)
         }
     }

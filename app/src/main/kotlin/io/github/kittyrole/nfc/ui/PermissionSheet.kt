@@ -4,6 +4,10 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -60,10 +64,10 @@ fun PermissionSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             StatusCard(granted)
             Spacer(Modifier.height(16.dp))
-            SupportChip(supportLevel)
+            SupportLabel(supportLevel)
 
             if (!granted) {
                 Spacer(Modifier.height(24.dp))
@@ -90,7 +94,11 @@ fun PermissionSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Terminal, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.grant_via_adb), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.grant_via_adb),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

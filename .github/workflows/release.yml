@@ -22,9 +22,9 @@ jobs:
           # Caches ~/.gradle/caches, the wrapper and the JDK, keyed on the build files.
           cache: gradle
 
-      - name: Build APK (cache warm-up)
+      - name: Lint and build APK (cache warm-up)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: ./gradlew :app:assembleRelease
+        run: ./gradlew :app:lintRelease :app:assembleRelease
 
       - name: Decode keystore
         if: startsWith(github.ref, 'refs/tags/')

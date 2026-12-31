@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,13 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kittyrole.nfc.R
 import io.github.kittyrole.nfc.nfc.SupportLevel
 
-/** Dismissible banner shown when WRITE_SECURE_SETTINGS has not been granted. */
+/** Banner shown when WRITE_SECURE_SETTINGS has not been granted. */
 @Composable
 fun PermissionBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
@@ -57,23 +54,17 @@ fun PermissionBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Compact chip summarizing how likely emulation is to work on this device. */
+/** Label summarizing how likely emulation is to work on this device. */
 @Composable
-fun SupportChip(level: SupportLevel, modifier: Modifier = Modifier) {
-    val (label, tint) = when (level) {
-        SupportLevel.SUPPORTED -> stringResource(R.string.support_supported) to Color(0xFF2E7D32)
-        SupportLevel.EXPERIMENTAL -> stringResource(R.string.support_experimental) to Color(0xFFB26A00)
-        SupportLevel.UNSUPPORTED -> stringResource(R.string.support_unsupported) to Color(0xFFB3261E)
+fun SupportLabel(level: SupportLevel) {
+    val (label, color) = when (level) {
+        SupportLevel.SUPPORTED -> R.string.support_supported to MaterialTheme.colorScheme.primary
+        SupportLevel.EXPERIMENTAL -> R.string.support_experimental to MaterialTheme.colorScheme.tertiary
+        SupportLevel.UNSUPPORTED -> R.string.support_unsupported to MaterialTheme.colorScheme.error
     }
-    AssistChip(
-        onClick = {},
-        enabled = false,
-        label = { Text("${stringResource(R.string.support_label)}: $label") },
-        leadingIcon = { Icon(Icons.Filled.VerifiedUser, contentDescription = null) },
-        colors = AssistChipDefaults.assistChipColors(
-            disabledLabelColor = tint,
-            disabledLeadingIconContentColor = tint,
-        ),
-        modifier = modifier,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = color)
+        Spacer(Modifier.width(8.dp))
+        Text("${stringResource(R.string.support_label)}: ${stringResource(label)}", color = color)
+    }
 }

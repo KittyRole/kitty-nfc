@@ -31,11 +31,8 @@ private const val LA_SEL_INFO = 0x32
 private const val LA_NFCID1 = 0x33
 
 private const val PREFS = "raw_nci_state"
-// v2 stores SET_CONFIG-ready params (count + TLVs). The old key held the raw
-// GET_CONFIG response, whose leading status byte made the restore a no-op.
-// v3 adds NFCC_CONFIG_CONTROL.
+// SET_CONFIG-ready params (count + TLVs), including NFCC_CONFIG_CONTROL.
 private const val KEY_SNAPSHOT = "original_configuration_v3"
-private val LEGACY_SNAPSHOT_KEYS = listOf("original_configuration", "original_configuration_v2")
 
 /**
  * Best-effort vendor-NCI route. Writes the listen-mode-A parameters (notably
@@ -122,20 +119,12 @@ class RawNciEmulator(private val context: Context) {
                 return EmulateResult.Failure("uid_not_cleared")
             }
             // Kept on failure so the restore can be retried.
-            clearSnapshot()
+            prefs.edit().remove(KEY_SNAPSHOT).apply()
             EmulateResult.Success
         } catch (t: Throwable) {
             Log.w(TAG, "raw NCI stop failed", t)
             EmulateResult.Failure("raw_nci_exception")
         }
-    }
-
-    /** Forget the saved original configuration. */
-    fun clearSnapshot() {
-        prefs.edit().apply {
-            remove(KEY_SNAPSHOT)
-            LEGACY_SNAPSHOT_KEYS.forEach(::remove)
-        }.apply()
     }
 
     // ---- NCI payload helpers ---------------------------------------------
@@ -182,43 +171,31 @@ class RawNciEmulator(private val context: Context) {
          * Send a CORE command and wait briefly for a matching response. A missing
          * response counts as success unless [requireResponse] is set.
          */
-        fun sendCommand(oid: Int, payload: ByteArray, requireResponse: Boolean = false): Boolean {
+        fun sendCommand(oid: Int, payload: ByteArray, requireResponse: Boolean = false): Boolean =
+            transact(oid, payload).fold(
+                // Response byte 0 is the NCI status (0x00 == OK) when present.
+                onSuccess = { r -> if (r == null || r.isEmpty()) !requireResponse else r[0].toInt() == 0x00 },
+                onFailure = { false },
+            )
+
+        /** Issue CORE_GET_CONFIG for [ids]; return the raw response payload. */
+        fun getConfig(ids: IntArray): ByteArray? =
+            transact(CORE_GET_CONFIG, byteArrayOf(ids.size.toByte()) + ids.map { it.toByte() }).getOrNull()
+
+        /** Send a CORE command and wait for its response payload; null on timeout. */
+        private fun transact(oid: Int, payload: ByteArray): Result<ByteArray?> {
             val response = AtomicReference<ByteArray?>()
             val latch = CountDownLatch(1)
             val callback = makeCallback(oid, response, latch)
-            return try {
+            return runCatching {
                 registerMethod.invoke(nfc, executor, callback)
                 sendMethod.invoke(nfc, MT_COMMAND, CORE_GROUP, oid, payload)
                 latch.await(4, TimeUnit.SECONDS)
-                // Response byte 0 is the NCI status (0x00 == OK) when present.
-                val r = response.get()
-                Log.i(TAG, "cmd oid=$oid sent=${payload.toHex()} resp=${r?.toHex() ?: "timeout"}")
-                if (r == null || r.isEmpty()) !requireResponse else r[0].toInt() == 0x00
-            } catch (t: Throwable) {
-                Log.w(TAG, "sendCommand($oid) failed", t)
-                false
-            } finally {
-                runCatching { unregisterMethod.invoke(nfc, callback) }
-            }
-        }
-
-        /** Issue CORE_GET_CONFIG for [ids]; return the raw response payload. */
-        fun getConfig(ids: IntArray): ByteArray? {
-            val response = AtomicReference<ByteArray?>()
-            val latch = CountDownLatch(1)
-            val callback = makeCallback(CORE_GET_CONFIG, response, latch)
-            return try {
-                val payload = byteArrayOf(ids.size.toByte()) + ids.map { it.toByte() }.toByteArray()
-                registerMethod.invoke(nfc, executor, callback)
-                sendMethod.invoke(nfc, MT_COMMAND, CORE_GROUP, CORE_GET_CONFIG, payload)
-                latch.await(4, TimeUnit.SECONDS)
-                response.get().also { Log.i(TAG, "getConfig resp=${it?.toHex() ?: "timeout"}") }
-            } catch (t: Throwable) {
-                Log.w(TAG, "getConfig failed", t)
-                null
-            } finally {
-                runCatching { unregisterMethod.invoke(nfc, callback) }
-            }
+                response.get().also {
+                    Log.i(TAG, "cmd oid=$oid sent=${payload.toHex()} resp=${it?.toHex() ?: "timeout"}")
+                }
+            }.onFailure { Log.w(TAG, "cmd oid=$oid failed", it) }
+                .also { runCatching { unregisterMethod.invoke(nfc, callback) } }
         }
 
         private fun makeCallback(

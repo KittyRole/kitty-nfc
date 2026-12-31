@@ -4,6 +4,9 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
@@ -144,7 +147,8 @@ fun CardListScreen(
         floatingActionButton = {
             if (!selecting) ExtendedFloatingActionButton(
                 onClick = onAddCard,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                // M3 hides the text from screen readers and expects the label on the icon.
+                icon = { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.fab_add_card)) },
                 text = { Text(stringResource(R.string.fab_add_card)) },
             )
         },
@@ -211,10 +215,18 @@ private fun CardRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val accent = accentFor(card.colorIndex)
+    val title = card.name.ifBlank { formatUid(card.uidHex) }
     Card(
         modifier = Modifier
             .clip(CardDefaults.shape)
-            .combinedClickable(enabled = enabled, onClick = onToggle, onLongClick = onLongPress),
+            .combinedClickable(
+                enabled = enabled,
+                role = if (selecting) Role.Checkbox else Role.Button,
+                onLongClickLabel = stringResource(R.string.action_select),
+                onLongClick = onLongPress,
+                onClick = onToggle,
+            )
+            .semantics { if (selecting) this.selected = isSelected },
         colors = when {
             isSelected -> CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -234,7 +246,7 @@ private fun CardRow(
                 else Avatar(accent, Icons.Outlined.CreditCard)
             },
             headlineContent = {
-                Text(card.name.ifBlank { formatUid(card.uidHex) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             supportingContent = {
                 Column {
@@ -245,7 +257,7 @@ private fun CardRow(
             trailingContent = {
                 if (!selecting) Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.card_options))
+                        Icon(Icons.Filled.MoreVert, contentDescription = "${stringResource(R.string.card_options)}: $title")
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
@@ -332,6 +344,7 @@ private fun RandomUidRow(isActive: Boolean, enabled: Boolean, onClick: () -> Uni
     Card(
         onClick = onClick,
         enabled = enabled,
+        modifier = Modifier.semantics { this.selected = isActive },
         colors = if (isActive) {
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,

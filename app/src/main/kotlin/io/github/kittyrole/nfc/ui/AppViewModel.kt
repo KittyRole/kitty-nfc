@@ -9,8 +9,10 @@ import android.content.pm.PackageManager
 import io.github.kittyrole.nfc.widget.KittyWidget
 import androidx.glance.appwidget.updateAll
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.kittyrole.nfc.R
 import io.github.kittyrole.nfc.data.AppSettings
 import io.github.kittyrole.nfc.data.CardStore
 import io.github.kittyrole.nfc.data.NfcCard
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,27 +45,17 @@ data class AppUiState(
 
 /** One-shot events the UI consumes (snackbars, undo). */
 sealed interface AppEvent {
-    data class Message(val messageKey: MsgKey, val detail: String? = null) : AppEvent
+    /** [detail] fills the `%1$s` of messages that have one. */
+    data class Message(@param:StringRes val text: Int, val detail: String = "") : AppEvent
     data class CardsDeleted(val cards: List<NfcCard>) : AppEvent
 
     /** The permission was just granted via Shizuku; restart the app. */
     data object RestartApp : AppEvent
 }
 
-/** Stable keys the UI maps to localized strings. */
-enum class MsgKey {
-    EMULATION_STARTED, EMULATION_STOPPED, NFC_DISABLED, NO_PERMISSION,
-    EMULATION_FAILED, SHIZUKU_NOT_RUNNING, SHIZUKU_NO_PERMISSION,
-    GRANT_FAILED, CARD_SAVED,
-}
-
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = CardStore(app)
-
-    init {
-        viewModelScope.launch { runCatching { store.migrate() } }
-    }
 
     private val permissionState = SecureSettingsPermission.grantedFlow(app)
 
@@ -116,72 +109,58 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Toggle emulation for [card]: start it, or stop if it is already active. */
-    fun toggleEmulation(card: NfcCard) {
-        if (busy.value) return
-        viewModelScope.launch {
-            busy.value = true
-            try {
-                val wasActive = uiState.value.activeCardId == card.id
-                val result = EmulationController.toggle(getApplication(), card)
-                when (result) {
-                    is EmulateResult.Success -> emit(if (wasActive) MsgKey.EMULATION_STOPPED else MsgKey.EMULATION_STARTED)
-                    is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
-                    is EmulateResult.Failure -> emit(
-                        if (result.reason == "no_permission") MsgKey.NO_PERMISSION
-                        else MsgKey.EMULATION_FAILED, result.reason,
-                    )
-                }
-            } finally {
-                busy.value = false
-            }
-        }
+    fun toggleEmulation(card: NfcCard) = launchBusy {
+        val wasActive = uiState.value.activeCardId == card.id
+        report(
+            EmulationController.toggle(getApplication(), card),
+            if (wasActive) R.string.msg_emulation_stopped else R.string.msg_emulation_started,
+        )
     }
 
     /** Stop emulating so the phone presents its own random UID again. */
     fun useRandomUid() {
-        if (busy.value || uiState.value.activeCardId == null) return
+        if (uiState.value.activeCardId == null) return
+        launchBusy { report(EmulationController.stop(getApplication()), R.string.msg_emulation_stopped) }
+    }
+
+    fun grantViaShizuku() = launchBusy {
+        val result = withContext(Dispatchers.IO) {
+            SecureSettingsPermission.grantViaShizuku(getApplication())
+        }
+        refreshPermission()
+        when (result) {
+            is GrantResult.Granted -> _events.emit(AppEvent.RestartApp)
+            is GrantResult.ShizukuNotRunning -> emit(R.string.msg_shizuku_not_running)
+            is GrantResult.ShizukuNoPermission -> {
+                SecureSettingsPermission.requestShizukuPermission()
+                emit(R.string.msg_shizuku_no_permission)
+            }
+            is GrantResult.Failed -> emit(R.string.msg_grant_failed, result.message)
+        }
+    }
+
+    /** Runs [block] with the busy flag set; ignored while something else is running. */
+    private fun launchBusy(block: suspend () -> Unit) {
+        if (busy.value) return
+        busy.value = true
         viewModelScope.launch {
-            busy.value = true
             try {
-                when (val r = EmulationController.stop(getApplication())) {
-                    is EmulateResult.Failure -> emit(MsgKey.EMULATION_FAILED, r.reason)
-                    is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
-                    is EmulateResult.Success -> emit(MsgKey.EMULATION_STOPPED)
-                }
+                block()
             } finally {
                 busy.value = false
             }
         }
     }
 
-    fun grantViaShizuku() {
-        if (busy.value) return
-        viewModelScope.launch {
-            busy.value = true
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    SecureSettingsPermission.grantViaShizuku(getApplication())
-                }
-                refreshPermission()
-                when (result) {
-                    is GrantResult.Granted -> _events.emit(AppEvent.RestartApp)
-                    is GrantResult.ShizukuNotRunning -> emit(MsgKey.SHIZUKU_NOT_RUNNING)
-                    is GrantResult.ShizukuNoPermission -> {
-                        SecureSettingsPermission.requestShizukuPermission()
-                        emit(MsgKey.SHIZUKU_NO_PERMISSION)
-                    }
-                    is GrantResult.Failed -> emit(MsgKey.GRANT_FAILED, result.message)
-                }
-            } finally {
-                busy.value = false
-            }
-        }
-    }
+    private suspend fun report(result: EmulateResult, @StringRes success: Int) = emit(
+        result.messageRes(success, R.string.msg_emulation_failed),
+        (result as? EmulateResult.Failure)?.reason.orEmpty(),
+    )
 
     fun saveCard(card: NfcCard) {
         viewModelScope.launch {
             store.upsert(card)
-            emit(MsgKey.CARD_SAVED)
+            emit(R.string.msg_card_saved)
         }
     }
 
@@ -192,8 +171,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val removed = uiState.value.cards.filter { it.id in ids }
         if (removed.isEmpty()) return
         viewModelScope.launch {
-            if (uiState.value.activeCardId in ids) {
-                EmulationController.stop(getApplication())
+            val app = getApplication<Application>()
+            if (EmulationController.activeCardId(app).first() in ids) {
+                val result = EmulationController.stop(app)
+                // Still active: keep the cards, or the UID could no longer be stopped from the app.
+                if (EmulationController.activeCardId(app).first() in ids) {
+                    report(result, R.string.msg_emulation_stopped)
+                    return@launch
+                }
             }
             store.delete(ids)
             _events.emit(AppEvent.CardsDeleted(removed))
@@ -206,6 +191,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun emit(key: MsgKey, detail: String? = null) =
-        _events.emit(AppEvent.Message(key, detail))
+    private suspend fun emit(@StringRes text: Int, detail: String = "") =
+        _events.emit(AppEvent.Message(text, detail))
 }

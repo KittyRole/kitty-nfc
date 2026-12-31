@@ -17,6 +17,7 @@ import io.github.kittyrole.nfc.ui.AppLock
 import io.github.kittyrole.nfc.ui.LockScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -28,11 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.NfcReaderController
 import io.github.kittyrole.nfc.permission.SecureSettingsPermission
@@ -43,13 +45,11 @@ import io.github.kittyrole.nfc.ui.CardEditorScreen
 import io.github.kittyrole.nfc.ui.CardListScreen
 import io.github.kittyrole.nfc.ui.PermissionSheet
 import io.github.kittyrole.nfc.ui.SettingsScreen
-import io.github.kittyrole.nfc.ui.stringRes
-import io.github.kittyrole.nfc.ui.takesDetail
 import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
 
 class MainActivity : AppCompatActivity() {
 
-    private var viewModelRef: AppViewModel? = null
+    private val vm: AppViewModel by viewModels()
     private lateinit var nfcReader: NfcReaderController
 
     /** False while the fingerprint app lock is engaged. */
@@ -74,8 +74,8 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     if (unlocked) {
                         KittyApp(
+                            vm = vm,
                             nfcReader = nfcReader,
-                            onViewModel = { viewModelRef = it },
                             permissionRequested = permissionRequested,
                             onPermissionRequestHandled = { permissionRequested = false },
                         )
@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // The permission may have been granted (e.g. via ADB) while backgrounded.
-        viewModelRef?.refreshPermission()
+        vm.refreshPermission()
     }
 
     companion object {
@@ -165,19 +165,17 @@ private sealed interface Screen {
 
 @Composable
 private fun KittyApp(
+    vm: AppViewModel,
     nfcReader: NfcReaderController,
-    onViewModel: (AppViewModel) -> Unit,
     permissionRequested: Boolean,
     onPermissionRequestHandled: () -> Unit,
-    vm: AppViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val res by rememberUpdatedState(LocalResources.current)
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var screen by remember { mutableStateOf<Screen>(Screen.List) }
     var showPermissionSheet by remember { mutableStateOf(false) }
-
-    onViewModel(vm)
 
     LaunchedEffect(permissionRequested) {
         if (permissionRequested) {
@@ -190,14 +188,7 @@ private fun KittyApp(
     LaunchedEffect(Unit) {
         vm.events.collect { event ->
             when (event) {
-                is AppEvent.Message -> {
-                    val text = if (event.messageKey.takesDetail()) {
-                        context.getString(event.messageKey.stringRes(), event.detail ?: "")
-                    } else {
-                        context.getString(event.messageKey.stringRes())
-                    }
-                    snackbarHostState.showSnackbar(text)
-                }
+                is AppEvent.Message -> snackbarHostState.showSnackbar(res.getString(event.text, event.detail))
                 is AppEvent.RestartApp -> {
                     Toast.makeText(context.applicationContext, R.string.msg_grant_success, Toast.LENGTH_SHORT).show()
                     restartApp(context)
@@ -205,11 +196,11 @@ private fun KittyApp(
                 is AppEvent.CardsDeleted -> {
                     val result = snackbarHostState.showSnackbar(
                         message = if (event.cards.size == 1) {
-                            context.getString(R.string.card_deleted)
+                            res.getString(R.string.card_deleted)
                         } else {
-                            context.resources.getQuantityString(R.plurals.cards_deleted, event.cards.size, event.cards.size)
+                            res.getQuantityString(R.plurals.cards_deleted, event.cards.size, event.cards.size)
                         },
-                        actionLabel = context.getString(R.string.action_undo),
+                        actionLabel = res.getString(R.string.action_undo),
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         vm.restoreCards(event.cards)

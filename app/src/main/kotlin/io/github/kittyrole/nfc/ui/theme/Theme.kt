@@ -29,7 +29,6 @@ fun KittyNFCUIDTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
-        typography = Typography,
         content = content,
     )
 }

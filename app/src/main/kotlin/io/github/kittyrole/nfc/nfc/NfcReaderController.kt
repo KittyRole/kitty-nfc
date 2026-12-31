@@ -32,7 +32,7 @@ class NfcReaderController(private val activity: Activity) {
         a.enableReaderMode(
             activity,
             { tag ->
-                val hex = tag.id.joinToString(":") { "%02X".format(it) }
+                val hex = tag.id.toUidString()
                 activity.runOnUiThread {
                     onUid(hex)
                     stop()

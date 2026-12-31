@@ -1,8 +1,6 @@
 <resources>
-    <string name="app_name">Kitty NFC-UID</string>
 
     <!-- 頂列 / 選單 -->
-    <string name="card_list_title">Kitty NFC-UID</string>
     <string name="menu_more">更多選項</string>
     <string name="menu_about">關於</string>
     <string name="menu_permission">權限狀態</string>
@@ -150,6 +148,7 @@
     <string name="tile_already_added">已在快速設定中</string>
     <string name="tile_add_manual">請編輯快速設定面板，將 Kitty NFC 按鈕拖曳進去</string>
     <string name="card_unnamed">未命名卡片</string>
+    <string name="action_select">選取</string>
     <string name="select_all">全選</string>
     <plurals name="selected_count">
         <item quantity="other">已選取 %d 項</item>

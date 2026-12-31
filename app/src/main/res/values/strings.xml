@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">Kitty NFC-UID</string>
+    <string name="app_name" translatable="false">Kitty NFC-UID</string>
 
     <!-- Top bar / menu -->
-    <string name="card_list_title">Kitty NFC-UID</string>
+    <string name="card_list_title" translatable="false">Kitty NFC-UID</string>
     <string name="menu_more">More options</string>
     <string name="menu_about">About</string>
     <string name="menu_permission">Permission status</string>
@@ -150,6 +150,7 @@
     <string name="tile_already_added">Already in Quick Settings</string>
     <string name="tile_add_manual">Edit your Quick Settings panel and drag in the Kitty NFC button</string>
     <string name="card_unnamed">Unnamed card</string>
+    <string name="action_select">Select</string>
     <string name="select_all">Select all</string>
     <plurals name="selected_count">
         <item quantity="one">%d selected</item>

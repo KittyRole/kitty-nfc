@@ -4,6 +4,8 @@
  */
 package io.github.kittyrole.nfc.tile
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import io.github.kittyrole.nfc.permission.SecureSettingsPermission
 import android.content.Intent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import android.os.Bundle
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -59,6 +62,7 @@ import io.github.kittyrole.nfc.data.NfcCard
 import io.github.kittyrole.nfc.nfc.EmulateResult
 import io.github.kittyrole.nfc.nfc.EmulationController
 import io.github.kittyrole.nfc.ui.accentFor
+import io.github.kittyrole.nfc.ui.messageRes
 import io.github.kittyrole.nfc.ui.theme.KittyNFCUIDTheme
 import kotlinx.coroutines.launch
 
@@ -78,27 +82,24 @@ class CardPickerActivity : AppCompatActivity() {
                 var busy by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
 
-                fun toggle(card: NfcCard) {
+                fun run(@StringRes success: Int, action: suspend () -> EmulateResult) {
                     if (busy) return
+                    busy = true
+                    scope.launch {
+                        val msg = action().messageRes(success, failure = R.string.picker_failed)
+                        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+                        finish()
+                    }
+                }
+
+                fun toggle(card: NfcCard) {
                     if (!SecureSettingsPermission.isGranted(this)) {
                         startActivity(MainActivity.permissionIntent(this))
                         finish()
                         return
                     }
-                    busy = true
-                    scope.launch {
-                        val wasActive = card.id == activeId
-                        val result = EmulationController.toggle(applicationContext, card)
-                        val msg = when (result) {
-                            is EmulateResult.Success ->
-                                if (wasActive) R.string.msg_emulation_stopped else R.string.msg_emulation_started
-                            is EmulateResult.NfcDisabled -> R.string.msg_nfc_disabled
-                            is EmulateResult.Failure ->
-                                if (result.reason == "no_permission") R.string.msg_no_permission
-                                else R.string.picker_failed
-                        }
-                        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
-                        finish()
+                    run(if (card.id == activeId) R.string.msg_emulation_stopped else R.string.msg_emulation_started) {
+                        EmulationController.toggle(applicationContext, card)
                     }
                 }
 
@@ -108,19 +109,7 @@ class CardPickerActivity : AppCompatActivity() {
                     showRandom = showRandom,
                     busy = busy,
                     onToggle = ::toggle,
-                    onRandom = {
-                        busy = true
-                        scope.launch {
-                            val result = EmulationController.stop(applicationContext)
-                            val msg = when (result) {
-                                is EmulateResult.Success -> R.string.msg_emulation_stopped
-                                is EmulateResult.NfcDisabled -> R.string.msg_nfc_disabled
-                                is EmulateResult.Failure -> R.string.picker_failed
-                            }
-                            Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
-                            finish()
-                        }
-                    },
+                    onRandom = { run(R.string.msg_emulation_stopped) { EmulationController.stop(applicationContext) } },
                     onOpenApp = {
                         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         finish()
@@ -157,7 +146,7 @@ private fun PickerScreen(
             Text(
                 stringResource(R.string.picker_title),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
             )
             if (cards.isEmpty()) {
                 Card(Modifier.fillMaxWidth()) {

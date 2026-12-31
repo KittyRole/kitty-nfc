@@ -4,8 +4,18 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -112,7 +121,7 @@ fun CardEditorScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).padding(16.dp).fillMaxWidth(),
+            Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             OutlinedTextField(
@@ -177,11 +186,13 @@ fun CardEditorScreen(
             Text(
                 stringResource(R.string.editor_color_label),
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 CardAccents.forEachIndexed { index, color ->
                     ColorSwatch(
                         color = color,
+                        label = "${stringResource(R.string.editor_color_label)} ${index + 1}",
                         selected = index == colorIndex,
                         onClick = { colorIndex = index },
                     )
@@ -216,24 +227,20 @@ fun CardEditorScreen(
     }
 }
 
+/** A 40dp swatch inside a 48dp touch target. */
 @Composable
-private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        color = color,
-        shape = CircleShape,
+private fun ColorSwatch(color: Color, label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(40.dp)
-            .border(
-                width = if (selected) 3.dp else 0.dp,
-                color = MaterialTheme.colorScheme.onSurface,
-                shape = CircleShape,
-            )
-            .clickable(onClick = onClick),
+            .size(48.dp)
+            .clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(4.dp)
+            .background(color, CircleShape)
+            .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
     ) {
-        if (selected) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
-            }
-        }
+        if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
     }
 }

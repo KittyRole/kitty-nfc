@@ -70,15 +70,11 @@ class NfcUidEmulator(private val appContext: Context) {
     /** Stop emulation and restore the controller to its original state. */
     fun stop(): EmulateResult {
         val nfc = adapter ?: return EmulateResult.Success
-        var ok = true
-        // Tear down whichever route may be active; ignore individual failures.
-        if (oemEmulate(nfc, enabled = false, uid = ByteArray(0), profile = DeviceCatalog.CTS_TYPE4A)
-                !is EmulateResult.Success) {
-            ok = rawNci.stop(nfc) is EmulateResult.Success
-        } else {
-            rawNci.stop(nfc)
-        }
-        return if (ok) EmulateResult.Success else EmulateResult.Failure("stop_failed")
+        // Tear down both routes, whichever may be active; one success is enough.
+        val oem = oemEmulate(nfc, enabled = false, uid = ByteArray(0), profile = DeviceCatalog.CTS_TYPE4A)
+        val raw = rawNci.stop(nfc)
+        return if (oem is EmulateResult.Success || raw is EmulateResult.Success) EmulateResult.Success
+        else EmulateResult.Failure("stop_failed")
     }
 
     /**
@@ -195,10 +191,13 @@ class NfcUidEmulator(private val appContext: Context) {
     }
 }
 
-internal fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+private fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
 /** Hex string (no separators) to bytes. */
 internal fun String.hexToBytes(): ByteArray =
     ByteArray(length / 2) { substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
 internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
+/** Display form of a UID, e.g. "04:A2:3F:1C". */
+internal fun ByteArray.toUidString(): String = joinToString(":") { "%02X".format(it) }
