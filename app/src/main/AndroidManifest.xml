@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- android.permission.NFC is deliberately absent: UID emulation is gated by
-         WRITE_SECURE_SETTINGS, and scanning only reads the tag id in reader mode. -->
-    <uses-permission android:name="android.permission.NFC" tools:node="remove" />
+    <!-- Required by reader mode: once it has been used, Android checks this permission
+         every time the activity resumes and crashes the app without it. -->
+    <uses-permission android:name="android.permission.NFC" />
     <!-- Not needed: no network access; the fingerprint API is superseded by USE_BIOMETRIC on
          minSdk 31; WorkManager (pulled in by Glance) uses no network constraints, boot
          rescheduling or foreground work, and only takes wake locks for the latter or pre-API 23. -->
