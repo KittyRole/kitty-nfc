@@ -2,14 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- NFC is used to drive the on-device NFC-A (ISO 14443-A) UID emulation. -->
-    <uses-permission android:name="android.permission.NFC" />
+    <!-- android.permission.NFC is deliberately absent: UID emulation is gated by
+         WRITE_SECURE_SETTINGS, and scanning only reads the tag id in reader mode. -->
+    <uses-permission android:name="android.permission.NFC" tools:node="remove" />
     <!-- Not needed: no network access; the fingerprint API is superseded by USE_BIOMETRIC on
-         minSdk 31; WorkManager (pulled in by Glance) uses no network constraints or boot rescheduling. -->
+         minSdk 31; WorkManager (pulled in by Glance) uses no network constraints, boot
+         rescheduling or foreground work, and only takes wake locks for the latter or pre-API 23. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <!--
@@ -28,7 +32,6 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:windowSoftInputMode="adjustResize"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.KittyNFCUID">
         <activity

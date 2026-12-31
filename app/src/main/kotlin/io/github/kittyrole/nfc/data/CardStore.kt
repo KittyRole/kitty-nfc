@@ -104,11 +104,7 @@ class CardStore(private val context: Context) {
     suspend fun importJson(text: String): Int {
         val incoming = json.decodeFromString<List<NfcCard>>(text)
             .filter { NfcUidEmulator.parseUid(it.uidHex) != null }
-        mutate { list ->
-            val byId = list.associateBy { it.id }.toMutableMap()
-            incoming.forEach { byId[it.id] = it }
-            byId.values.toList()
-        }
+        upsertAll(incoming)
         return incoming.size
     }
 

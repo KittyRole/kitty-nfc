@@ -4,6 +4,10 @@
  */
 package io.github.kittyrole.nfc
 
+import android.widget.Toast
+import android.content.ComponentName
+import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import io.github.kittyrole.nfc.widget.KittyWidget
@@ -50,6 +54,8 @@ class MainActivity : AppCompatActivity() {
 
     /** False while the fingerprint app lock is engaged. */
     private var unlocked by mutableStateOf(true)
+    /** Set when launched to show the permission sheet (widget tap without the permission). */
+    private var permissionRequested by mutableStateOf(false)
     private var authInProgress = false
     private var backgroundedAt = 0L
 
@@ -58,6 +64,7 @@ class MainActivity : AppCompatActivity() {
         KittyWidget.publishPreviews(this, lifecycleScope)
         nfcReader = NfcReaderController(this)
         unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) ?: !AppSettings.appLock(this)
+        if (savedInstanceState == null) handleIntent(intent)
         enableEdgeToEdge()
         setContent {
             KittyNFCUIDTheme {
@@ -66,13 +73,27 @@ class MainActivity : AppCompatActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     if (unlocked) {
-                        KittyApp(nfcReader = nfcReader, onViewModel = { viewModelRef = it })
+                        KittyApp(
+                            nfcReader = nfcReader,
+                            onViewModel = { viewModelRef = it },
+                            permissionRequested = permissionRequested,
+                            onPermissionRequestHandled = { permissionRequested = false },
+                        )
                     } else {
                         LockScreen(onUnlock = ::promptUnlock)
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent) {
+        if (intent.action == ACTION_SHOW_PERMISSION) permissionRequested = !SecureSettingsPermission.isGranted(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -113,10 +134,26 @@ class MainActivity : AppCompatActivity() {
         // The permission may have been granted (e.g. via ADB) while backgrounded.
         viewModelRef?.refreshPermission()
     }
+
+    companion object {
+        private const val ACTION_SHOW_PERMISSION = "io.github.kittyrole.nfc.SHOW_PERMISSION"
+
+        /** Opens the app (reusing a running instance) on the permission sheet. */
+        fun permissionIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_SHOW_PERMISSION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
 }
 
 private const val KEY_UNLOCKED = "unlocked"
 private const val RELOCK_AFTER_MS = 30_000L
+
+/** Relaunch the app in a fresh process. */
+private fun restartApp(context: Context) {
+    context.startActivity(Intent.makeRestartActivityTask(ComponentName(context, MainActivity::class.java)))
+    Runtime.getRuntime().exit(0)
+}
 
 /** App destinations (simple state-based navigation, no nav library needed). */
 private sealed interface Screen {
@@ -130,6 +167,8 @@ private sealed interface Screen {
 private fun KittyApp(
     nfcReader: NfcReaderController,
     onViewModel: (AppViewModel) -> Unit,
+    permissionRequested: Boolean,
+    onPermissionRequestHandled: () -> Unit,
     vm: AppViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -139,6 +178,13 @@ private fun KittyApp(
     var showPermissionSheet by remember { mutableStateOf(false) }
 
     onViewModel(vm)
+
+    LaunchedEffect(permissionRequested) {
+        if (permissionRequested) {
+            showPermissionSheet = true
+            onPermissionRequestHandled()
+        }
+    }
 
     // Consume one-shot events: snackbars and undo for deletions.
     LaunchedEffect(Unit) {
@@ -151,6 +197,10 @@ private fun KittyApp(
                         context.getString(event.messageKey.stringRes())
                     }
                     snackbarHostState.showSnackbar(text)
+                }
+                is AppEvent.RestartApp -> {
+                    Toast.makeText(context.applicationContext, R.string.msg_grant_success, Toast.LENGTH_SHORT).show()
+                    restartApp(context)
                 }
                 is AppEvent.CardsDeleted -> {
                     val result = snackbarHostState.showSnackbar(
@@ -173,7 +223,7 @@ private fun KittyApp(
         is Screen.List -> CardListScreen(
             state = state,
             snackbarHostState = snackbarHostState,
-            onToggleEmulate = vm::toggleEmulation,
+            onToggleEmulate = { if (state.hasPermission) vm.toggleEmulation(it) else showPermissionSheet = true },
             onUseRandom = vm::useRandomUid,
             onAddCard = { screen = Screen.Editor(null) },
             onEditCard = { screen = Screen.Editor(it) },

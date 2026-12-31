@@ -29,7 +29,6 @@ fun MsgKey.stringRes(): Int = when (this) {
     MsgKey.NFC_DISABLED -> R.string.msg_nfc_disabled
     MsgKey.NO_PERMISSION -> R.string.msg_no_permission
     MsgKey.EMULATION_FAILED -> R.string.msg_emulation_failed
-    MsgKey.GRANT_SUCCESS -> R.string.msg_grant_success
     MsgKey.SHIZUKU_NOT_RUNNING -> R.string.msg_shizuku_not_running
     MsgKey.SHIZUKU_NO_PERMISSION -> R.string.msg_shizuku_no_permission
     MsgKey.GRANT_FAILED -> R.string.msg_grant_failed

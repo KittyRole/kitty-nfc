@@ -4,6 +4,8 @@
  */
 package io.github.kittyrole.nfc.permission
 
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
@@ -31,6 +33,19 @@ object SecureSettingsPermission {
 
     fun isGranted(context: Context): Boolean =
         context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    private val granted = MutableStateFlow(false)
+
+    /** Live grant state shared by the app and the widget; updated by [refresh]. */
+    fun grantedFlow(context: Context): StateFlow<Boolean> {
+        refresh(context)
+        return granted
+    }
+
+    /** Re-read the grant, which can change behind our back (e.g. via ADB). */
+    fun refresh(context: Context) {
+        granted.value = isGranted(context)
+    }
 
     /** The exact command the user can paste into an ADB shell. */
     fun adbCommand(context: Context): String =

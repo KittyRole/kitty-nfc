@@ -4,6 +4,8 @@
  */
 package io.github.kittyrole.nfc.widget
 
+import androidx.glance.appwidget.action.actionStartActivity
+import io.github.kittyrole.nfc.permission.SecureSettingsPermission
 import android.content.Context
 import android.os.Build
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -69,6 +71,7 @@ class KittyWidget : GlanceAppWidget() {
         val cardsFlow = CardStore(context).cards
         val activeFlow = EmulationController.activeCardId(context)
         val randomFlow = AppSettings.showRandomOptionFlow(context)
+        val permissionFlow = SecureSettingsPermission.grantedFlow(context)
         val initialCards = cardsFlow.first()
         val initialActive = activeFlow.first()
         val initialRandom = randomFlow.first()
@@ -78,7 +81,8 @@ class KittyWidget : GlanceAppWidget() {
             val cards by cardsFlow.collectAsState(initialCards)
             val activeId by activeFlow.collectAsState(initialActive)
             val showRandom by randomFlow.collectAsState(initialRandom)
-            GlanceTheme { WidgetContent(cards, activeId, showRandom) }
+            val hasPermission by permissionFlow.collectAsState()
+            GlanceTheme { WidgetContent(cards, activeId, showRandom, hasPermission) }
         }
     }
 
@@ -88,7 +92,7 @@ class KittyWidget : GlanceAppWidget() {
             NfcCard(id = "p1", name = context.getString(R.string.widget_preview_card1), uidHex = "04A23F1C"),
             NfcCard(id = "p2", name = context.getString(R.string.widget_preview_card2), uidHex = "085DE190"),
         )
-        provideContent { GlanceTheme { WidgetContent(sample, activeId = "p1", showRandom = false) } }
+        provideContent { GlanceTheme { WidgetContent(sample, activeId = "p1", showRandom = false, hasPermission = true) } }
     }
 
     companion object {
@@ -112,7 +116,7 @@ class KittyWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun WidgetContent(cards: List<NfcCard>, activeId: String?, showRandom: Boolean) {
+private fun WidgetContent(cards: List<NfcCard>, activeId: String?, showRandom: Boolean, hasPermission: Boolean) {
     val ctx = LocalContext.current
     Scaffold(
         titleBar = {
@@ -146,7 +150,10 @@ private fun WidgetContent(cards: List<NfcCard>, activeId: String?, showRandom: B
                     CardSwitch(
                         card.name.ifBlank { ctx.getString(R.string.card_unnamed) },
                         card.id == activeId,
-                        actionRunCallback<ToggleEmulationAction>(actionParametersOf(CardIdKey to card.id)),
+                        // Launch directly from the tap: callbacks run in the background,
+                        // where Android may block starting an activity.
+                        if (hasPermission) actionRunCallback<ToggleEmulationAction>(actionParametersOf(CardIdKey to card.id))
+                        else actionStartActivity(MainActivity.permissionIntent(ctx)),
                     )
                 }
             }
@@ -198,6 +205,13 @@ class ToggleEmulationAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters,
     ) {
+        if (!SecureSettingsPermission.isGranted(context)) {
+            // Stale row (permission revoked since it was drawn): redraw it, and try to open the app.
+            SecureSettingsPermission.refresh(context)
+            KittyWidget().update(context, glanceId)
+            runCatching { context.startActivity(MainActivity.permissionIntent(context)) }
+            return
+        }
         val cardId = parameters[CardIdKey] ?: return
         val card = CardStore(context).cards.first().find { it.id == cardId } ?: return
         EmulationController.toggle(context, card)

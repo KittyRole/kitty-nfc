@@ -4,6 +4,10 @@
  */
 package io.github.kittyrole.nfc.ui
 
+import rikka.shizuku.Shizuku
+import android.content.pm.PackageManager
+import io.github.kittyrole.nfc.widget.KittyWidget
+import androidx.glance.appwidget.updateAll
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,7 +34,6 @@ import kotlinx.coroutines.withContext
 data class AppUiState(
     val cards: List<NfcCard> = emptyList(),
     val hasPermission: Boolean = false,
-    val shizukuAvailable: Boolean = false,
     val supportLevel: SupportLevel = SupportLevel.UNSUPPORTED,
     val activeCardId: String? = null,
     val busy: Boolean = false,
@@ -41,12 +44,15 @@ data class AppUiState(
 sealed interface AppEvent {
     data class Message(val messageKey: MsgKey, val detail: String? = null) : AppEvent
     data class CardsDeleted(val cards: List<NfcCard>) : AppEvent
+
+    /** The permission was just granted via Shizuku; restart the app. */
+    data object RestartApp : AppEvent
 }
 
 /** Stable keys the UI maps to localized strings. */
 enum class MsgKey {
     EMULATION_STARTED, EMULATION_STOPPED, NFC_DISABLED, NO_PERMISSION,
-    EMULATION_FAILED, GRANT_SUCCESS, SHIZUKU_NOT_RUNNING, SHIZUKU_NO_PERMISSION,
+    EMULATION_FAILED, SHIZUKU_NOT_RUNNING, SHIZUKU_NO_PERMISSION,
     GRANT_FAILED, CARD_SAVED,
 }
 
@@ -58,11 +64,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { runCatching { store.migrate() } }
     }
 
-    private val permissionState = MutableStateFlow(SecureSettingsPermission.isGranted(app))
+    private val permissionState = SecureSettingsPermission.grantedFlow(app)
+
+    init {
+        // Widget rows act differently without the permission; redraw on start and on change.
+        viewModelScope.launch {
+            permissionState.collect { runCatching { KittyWidget().updateAll(app) } }
+        }
+    }
     private val busy = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<AppEvent>(extraBufferCapacity = 8)
     val events = _events
+
+    /** Once the user approves the Shizuku request, carry on with the grant by itself. */
+    private val shizukuListener = Shizuku.OnRequestPermissionResultListener { requestCode, result ->
+        if (requestCode == SecureSettingsPermission.SHIZUKU_REQUEST_CODE && result == PackageManager.PERMISSION_GRANTED) {
+            grantViaShizuku()
+        }
+    }
+
+    init {
+        Shizuku.addRequestPermissionResultListener(shizukuListener)
+    }
+
+    override fun onCleared() {
+        Shizuku.removeRequestPermissionResultListener(shizukuListener)
+    }
 
     val uiState: StateFlow<AppUiState> =
         combine(
@@ -75,7 +103,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             AppUiState(
                 cards = cards,
                 hasPermission = perm,
-                shizukuAvailable = SecureSettingsPermission.isShizukuAvailable(),
                 supportLevel = DeviceCatalog.supportForThisDevice(),
                 activeCardId = active,
                 busy = isBusy,
@@ -85,7 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Re-check the permission (e.g. after returning from ADB/Shizuku). */
     fun refreshPermission() {
-        permissionState.value = SecureSettingsPermission.isGranted(getApplication())
+        SecureSettingsPermission.refresh(getApplication())
     }
 
     /** Toggle emulation for [card]: start it, or stop if it is already active. */
@@ -118,7 +145,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 when (val r = EmulationController.stop(getApplication())) {
                     is EmulateResult.Failure -> emit(MsgKey.EMULATION_FAILED, r.reason)
-                    else -> emit(MsgKey.EMULATION_STOPPED)
+                    is EmulateResult.NfcDisabled -> emit(MsgKey.NFC_DISABLED)
+                    is EmulateResult.Success -> emit(MsgKey.EMULATION_STOPPED)
                 }
             } finally {
                 busy.value = false
@@ -136,7 +164,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 refreshPermission()
                 when (result) {
-                    is GrantResult.Granted -> emit(MsgKey.GRANT_SUCCESS)
+                    is GrantResult.Granted -> _events.emit(AppEvent.RestartApp)
                     is GrantResult.ShizukuNotRunning -> emit(MsgKey.SHIZUKU_NOT_RUNNING)
                     is GrantResult.ShizukuNoPermission -> {
                         SecureSettingsPermission.requestShizukuPermission()

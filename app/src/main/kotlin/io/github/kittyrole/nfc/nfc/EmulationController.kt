@@ -58,9 +58,7 @@ object EmulationController {
     suspend fun toggle(context: Context, card: NfcCard): EmulateResult = locked(context) { app, emu ->
         val current = activeCardId(app).first()
         if (current == card.id) {
-            writeActive(app, null)
-            emu.stop()
-            EmulateResult.Success
+            deactivate(app, emu, current)
         } else {
             activate(app, emu, current, card.id, card.uidHex)
         }
@@ -76,8 +74,7 @@ object EmulationController {
 
     /** Stop any active emulation, so the phone falls back to its own random UID. */
     suspend fun stop(context: Context): EmulateResult = locked(context) { app, emu ->
-        writeActive(app, null)
-        emu.stop()
+        deactivate(app, emu, activeCardId(app).first())
     }
 
     /** Runs [block] under the controller lock on IO, then refreshes the widget and tile. */
@@ -102,6 +99,19 @@ object EmulationController {
         if (current != null) emu.stop()
         val result = emu.start(uidHex)
         if (result !is EmulateResult.Success) writeActive(app, null)
+        return result
+    }
+
+    /**
+     * Clears the active id and resets the controller to factory configuration. If
+     * the UID may still be in place, [current] is marked active again for a retry.
+     */
+    private suspend fun deactivate(app: Context, emu: NfcUidEmulator, current: String?): EmulateResult {
+        writeActive(app, null)
+        val result = emu.restoreFactory()
+        val cleared = result is EmulateResult.Success ||
+            (result is EmulateResult.Failure && result.reason == NfcUidEmulator.NFC_LEFT_OFF)
+        if (!cleared) writeActive(app, current)
         return result
     }
 

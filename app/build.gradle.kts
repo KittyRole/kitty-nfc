@@ -76,9 +76,7 @@ android {
   }
   buildFeatures {
     compose = true
-    aidl = false
     buildConfig = true
-    shaders = false
   }
 
   packaging {
@@ -93,9 +91,7 @@ kotlin {
 }
 
 dependencies {
-  val composeBom = platform(libs.androidx.compose.bom)
-  implementation(composeBom)
-  androidTestImplementation(composeBom)
+  implementation(platform(libs.androidx.compose.bom))
 
   // Core Android dependencies
   implementation(libs.androidx.core.ktx)
@@ -109,14 +105,8 @@ dependencies {
 
   // Compose
   implementation(libs.androidx.compose.ui)
-  implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.material.icons.extended)
-  // Tooling
-  debugImplementation(libs.androidx.compose.ui.tooling)
-  // Instrumented tests
-  androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-  debugImplementation(libs.androidx.compose.ui.test.manifest)
 
   // Persistence + serialization
   implementation(libs.androidx.datastore.preferences)
@@ -127,19 +117,8 @@ dependencies {
 
   // Home-screen widget (Jetpack Glance)
   implementation(libs.androidx.glance.appwidget)
-  implementation(libs.androidx.glance.material3)
 
   // Shizuku (optional privileged WRITE_SECURE_SETTINGS grant path)
   implementation(libs.shizuku.api)
   implementation(libs.shizuku.provider)
-
-  // Local tests: jUnit, coroutines
-  testImplementation(libs.junit)
-  testImplementation(libs.kotlinx.coroutines.test)
-
-  // Instrumented tests
-  androidTestImplementation(libs.androidx.test.core)
-  androidTestImplementation(libs.androidx.test.ext.junit)
-  androidTestImplementation(libs.androidx.test.runner)
-  androidTestImplementation(libs.androidx.test.espresso.core)
 }

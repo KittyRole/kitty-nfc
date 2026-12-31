@@ -57,7 +57,7 @@ import io.github.kittyrole.nfc.nfc.NfcUidEmulator
 @Composable
 fun CardEditorScreen(
     existing: NfcCard?,
-    nfcReader: NfcReaderController?,
+    nfcReader: NfcReaderController,
     onSave: (NfcCard) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -73,7 +73,7 @@ fun CardEditorScreen(
 
     // Always release reader mode when the editor leaves the composition.
     DisposableEffect(Unit) {
-        onDispose { nfcReader?.stop() }
+        onDispose { nfcReader.stop() }
     }
 
     Scaffold(
@@ -142,7 +142,7 @@ fun CardEditorScreen(
             )
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (nfcReader?.isAvailable == true) {
+                if (nfcReader.isAvailable) {
                     OutlinedButton(
                         onClick = {
                             if (nfcReader.isEnabled) {
@@ -192,12 +192,12 @@ fun CardEditorScreen(
 
     if (scanning) {
         AlertDialog(
-            onDismissRequest = { scanning = false; nfcReader?.stop() },
+            onDismissRequest = { scanning = false; nfcReader.stop() },
             icon = { Icon(Icons.Filled.Nfc, contentDescription = null) },
             title = { Text(stringResource(R.string.nfc_scan_title)) },
             text = { Text(stringResource(R.string.nfc_scan_body)) },
             confirmButton = {
-                TextButton(onClick = { scanning = false; nfcReader?.stop() }) {
+                TextButton(onClick = { scanning = false; nfcReader.stop() }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

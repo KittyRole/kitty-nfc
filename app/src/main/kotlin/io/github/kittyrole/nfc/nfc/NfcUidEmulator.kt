@@ -11,6 +11,7 @@ package io.github.kittyrole.nfc.nfc
 import android.content.Context
 import io.github.kittyrole.nfc.permission.SecureSettingsPermission
 import android.nfc.NfcAdapter
+import android.os.SystemClock
 import android.util.Log
 import java.lang.reflect.Method
 
@@ -80,6 +81,37 @@ class NfcUidEmulator(private val appContext: Context) {
         return if (ok) EmulateResult.Success else EmulateResult.Failure("stop_failed")
     }
 
+    /**
+     * Return the controller to its factory configuration: clear the emulated values,
+     * then restart NFC so the system stack re-applies its own. NFC must be on, since
+     * a restart alone does not clear the UID on every controller.
+     */
+    fun restoreFactory(): EmulateResult {
+        val nfc = adapter ?: return EmulateResult.Success
+        if (!nfc.isEnabled) return EmulateResult.NfcDisabled
+        val result = stop()
+        if (result !is EmulateResult.Success) return result
+        if (!setNfcEnabled(nfc, false)) Log.w(TAG, "could not turn NFC off; skipping the restart")
+        // Also after a failed turn-off, which may still complete late.
+        if (!setNfcEnabled(nfc, true)) return EmulateResult.Failure(NFC_LEFT_OFF)
+        return EmulateResult.Success
+    }
+
+    /** Turn NFC on/off (hidden API on older releases) and wait for it to take effect. */
+    private fun setNfcEnabled(nfc: NfcAdapter, on: Boolean): Boolean {
+        if (nfc.isEnabled == on) return true
+        return try {
+            val method = findMethod(NfcAdapter::class.java, if (on) "enable" else "disable") ?: return false
+            method.invoke(nfc)
+            val deadline = SystemClock.elapsedRealtime() + NFC_TOGGLE_TIMEOUT_MS
+            while (nfc.isEnabled != on && SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
+            nfc.isEnabled == on
+        } catch (t: Throwable) {
+            Log.w(TAG, "setNfcEnabled($on) failed", t)
+            false
+        }
+    }
+
     // ---- Route 1: OEM extension via reflection ----------------------------
 
     private fun oemEmulate(
@@ -131,6 +163,10 @@ class NfcUidEmulator(private val appContext: Context) {
     private val rawNci = RawNciEmulator(appContext)
 
     companion object {
+        /** Failure reason: the controller was reset, but NFC did not come back on. */
+        const val NFC_LEFT_OFF = "nfc_left_off"
+        private const val NFC_TOGGLE_TIMEOUT_MS = 4_000L
+
         /**
          * Parse a UID string into 4, 7, or 10 bytes. Accepts optional ':', '-',
          * or space separators and is case-insensitive. Returns null if invalid.

@@ -11,7 +11,6 @@ import android.content.Context
 import android.nfc.NfcAdapter
 import android.util.Log
 import java.util.concurrent.CountDownLatch
-import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.concurrent.Executors
@@ -34,8 +33,9 @@ private const val LA_NFCID1 = 0x33
 private const val PREFS = "raw_nci_state"
 // v2 stores SET_CONFIG-ready params (count + TLVs). The old key held the raw
 // GET_CONFIG response, whose leading status byte made the restore a no-op.
-private const val KEY_SNAPSHOT = "original_configuration_v2"
-private const val KEY_SNAPSHOT_LEGACY = "original_configuration"
+// v3 adds NFCC_CONFIG_CONTROL.
+private const val KEY_SNAPSHOT = "original_configuration_v3"
+private val LEGACY_SNAPSHOT_KEYS = listOf("original_configuration", "original_configuration_v2")
 
 /**
  * Best-effort vendor-NCI route. Writes the listen-mode-A parameters (notably
@@ -55,7 +55,7 @@ class RawNciEmulator(private val context: Context) {
 
             // Snapshot current listen-A config so we can restore it on stop.
             val ids = intArrayOf(
-                LA_BIT_FRAME_SDD, LA_PLATFORM_CONFIG, LA_SEL_INFO, LA_NFCID1,
+                NFCC_CONFIG_CONTROL, LA_BIT_FRAME_SDD, LA_PLATFORM_CONFIG, LA_SEL_INFO, LA_NFCID1,
             )
             // Only the first start captures it: when switching cards the controller
             // already holds an emulated UID, which must not become the "original".
@@ -91,29 +91,38 @@ class RawNciEmulator(private val context: Context) {
         }
     }
 
+    /**
+     * Restore the listen-A configuration. These values survive an NFC restart on
+     * some controllers, so they are written back explicitly and then verified. The
+     * UID is always cleared (zero length = random) rather than taken from the
+     * snapshot, which may have captured a UID left over from an earlier emulation.
+     */
     fun stop(nfc: NfcAdapter): EmulateResult {
         return try {
             val transport = Transport.create(nfc) ?: return EmulateResult.Success
-            val snapHex = prefs.getString(KEY_SNAPSHOT, null)
-            Log.i(TAG, "stop: snapshot=${snapHex ?: "none"}")
+            val saved = prefs.getString(KEY_SNAPSHOT, null)?.let { parseTlvs(it.hexToBytes(), 0) }.orEmpty()
+            val control = DeviceCatalog.factoryConfigControl()
+                ?: saved[NFCC_CONFIG_CONTROL]?.firstOrNull()?.toInt() ?: 0x00
+            val before = transport.readTlvs(intArrayOf(LA_NFCID1))[LA_NFCID1]
             PollingControl.pause(nfc)
             try {
-                val restored = snapHex != null &&
-                    transport.sendCommand(CORE_SET_CONFIG, snapHex.hexToBytes())
-                // Always clear NFCC_CONFIG_CONTROL and fall back to a zero-length
-                // NFCID1, which makes the controller generate a random UID again.
-                val reset = buildSetConfig(
-                    buildList {
-                        add(byteArrayOf(NFCC_CONFIG_CONTROL.toByte(), 0x01, 0x00))
-                        if (!restored) add(tlv(LA_NFCID1, ByteArray(0)))
-                    },
-                )
-                val ok = transport.sendCommand(CORE_SET_CONFIG, reset)
-                prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_SNAPSHOT_LEGACY).apply()
-                if (!ok && !restored) return EmulateResult.Failure("reset_failed")
+                val params = saved.filterKeys { it != LA_NFCID1 && it != NFCC_CONFIG_CONTROL }
+                    .map { (id, value) -> tlv(id, value) } +
+                    tlv(NFCC_CONFIG_CONTROL, byteArrayOf(control.toByte())) +
+                    tlv(LA_NFCID1, ByteArray(0))
+                if (!transport.sendCommand(CORE_SET_CONFIG, buildSetConfig(params), requireResponse = true)) {
+                    return EmulateResult.Failure("reset_failed")
+                }
             } finally {
                 PollingControl.resume(nfc)
             }
+            // A fixed UID that is still there was not cleared (0x08 = random UID prefix).
+            val after = transport.readTlvs(intArrayOf(LA_NFCID1))[LA_NFCID1]
+            if (after != null && after.isNotEmpty() && after[0].toInt() != 0x08 && after.contentEquals(before)) {
+                return EmulateResult.Failure("uid_not_cleared")
+            }
+            // Kept on failure so the restore can be retried.
+            clearSnapshot()
             EmulateResult.Success
         } catch (t: Throwable) {
             Log.w(TAG, "raw NCI stop failed", t)
@@ -121,10 +130,35 @@ class RawNciEmulator(private val context: Context) {
         }
     }
 
+    /** Forget the saved original configuration. */
+    fun clearSnapshot() {
+        prefs.edit().apply {
+            remove(KEY_SNAPSHOT)
+            LEGACY_SNAPSHOT_KEYS.forEach(::remove)
+        }.apply()
+    }
+
     // ---- NCI payload helpers ---------------------------------------------
 
     private fun tlv(id: Int, value: ByteArray): ByteArray =
         byteArrayOf(id.toByte(), value.size.toByte()) + value
+
+    /** Parse [count, TLVs...] starting at [offset] into id -> value. */
+    private fun parseTlvs(data: ByteArray, offset: Int): Map<Int, ByteArray> = buildMap {
+        var i = offset + 1
+        while (i + 1 < data.size) {
+            val end = i + 2 + (data[i + 1].toInt() and 0xFF)
+            if (end > data.size) break
+            put(data[i].toInt() and 0xFF, data.copyOfRange(i + 2, end))
+            i = end
+        }
+    }
+
+    /** Read [ids] from the controller; empty if it does not answer with OK. */
+    private fun Transport.readTlvs(ids: IntArray): Map<Int, ByteArray> {
+        val r = getConfig(ids)
+        return if (r != null && r.size >= 2 && r[0].toInt() == 0x00) parseTlvs(r, 1) else emptyMap()
+    }
 
     /** Prefix the parameter TLVs with the parameter count (SET_CONFIG format). */
     private fun buildSetConfig(params: List<ByteArray>): ByteArray {
@@ -144,8 +178,11 @@ class RawNciEmulator(private val context: Context) {
     ) {
         private val executor = Executors.newSingleThreadExecutor()
 
-        /** Send a CORE command and wait briefly for a matching response. */
-        fun sendCommand(oid: Int, payload: ByteArray): Boolean {
+        /**
+         * Send a CORE command and wait briefly for a matching response. A missing
+         * response counts as success unless [requireResponse] is set.
+         */
+        fun sendCommand(oid: Int, payload: ByteArray, requireResponse: Boolean = false): Boolean {
             val response = AtomicReference<ByteArray?>()
             val latch = CountDownLatch(1)
             val callback = makeCallback(oid, response, latch)
@@ -156,7 +193,7 @@ class RawNciEmulator(private val context: Context) {
                 // Response byte 0 is the NCI status (0x00 == OK) when present.
                 val r = response.get()
                 Log.i(TAG, "cmd oid=$oid sent=${payload.toHex()} resp=${r?.toHex() ?: "timeout"}")
-                r == null || r.isEmpty() || r[0].toInt() == 0x00
+                if (r == null || r.isEmpty()) !requireResponse else r[0].toInt() == 0x00
             } catch (t: Throwable) {
                 Log.w(TAG, "sendCommand($oid) failed", t)
                 false
