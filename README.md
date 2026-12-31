@@ -8,6 +8,13 @@ Kotlin and Jetpack Compose (Material 3).
 > own phone presents to a reader; it does **not** write UIDs onto physical
 > cards. You are responsible for lawful use.
 
+## Install
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/KittyRole/kitty-nfc)
+
+Install and update through [Obtainium](https://github.com/ImranR98/Obtainium), or
+download the APK from [Releases](https://github.com/KittyRole/kitty-nfc/releases/latest).
+
 ## Features
 
 - 📇 Card list — save multiple UIDs, each with a name, note and accent color.
